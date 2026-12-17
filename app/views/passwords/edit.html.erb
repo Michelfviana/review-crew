@@ -1,6 +1,10 @@
 <% content_for :title, "New password" %>
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
 <%= render layout: "shared/auth_card", locals: { title: "Update your password" } do %>
-  <%= form_with url: password_path(params[:token]), method: :put, class: "mt-6 space-y-5" do |form| %>
+  <%= form_with url: reset_password_path, method: :post, class: "mt-6 space-y-5" do |form| %>
+    <%= form.hidden_field :token, value: @token %>
     <div>
       <%= form.label :password, "New password", class: "block text-sm font-medium text-slate-800" %>
       <%= form.password_field :password, required: true, autocomplete: "new-password", minlength: 8, maxlength: 72, class: field_classes %>
