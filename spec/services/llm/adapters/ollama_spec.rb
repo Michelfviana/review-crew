@@ -17,6 +17,7 @@ RSpec.describe Llm::Adapters::Ollama do
     allow(ENV).to receive(:fetch).and_call_original
     allow(ENV).to receive(:fetch).with("OLLAMA_URL", "http://localhost:11434").and_return(base_url)
     allow(ENV).to receive(:fetch).with("OLLAMA_MODEL", "qwen3:8b").and_return("qwen-test")
+    allow(ENV).to receive(:fetch).with("OLLAMA_THINKING_TOKENS", "8192").and_return("0")
   end
 
   def chat(**options)
@@ -76,6 +77,18 @@ RSpec.describe Llm::Adapters::Ollama do
       content: "Finished.", input_tokens: 20, output_tokens: 3, stop_reason: "stop"
     ))
     expect(follow_up).to have_been_requested.once
+  end
+
+  # Thinking models spend output tokens reasoning before the tool call; without
+  # headroom a real reviewer turn ended at the cap with no call (done_reason=length).
+  it "adds thinking headroom to the output cap" do
+    allow(ENV).to receive(:fetch).with("OLLAMA_THINKING_TOKENS", "8192").and_call_original
+    request = stub_request(:post, url).with(body: hash_including(options: { num_predict: 2048 + 8192 }))
+                                      .to_return_json(body: { message: { role: "assistant", content: "ok" } })
+
+    chat(max_tokens: 2048)
+
+    expect(request).to have_been_requested
   end
 
   it "rejects a tool result without a matching assistant call" do

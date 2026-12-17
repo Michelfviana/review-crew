@@ -49,7 +49,7 @@ To run a focused spec after setup, use `bundle exec rspec spec/models/review_run
 | --- | --- |
 | `fake` (default) | Deterministic local responses. No credentials required. |
 | `anthropic` | Set `ANTHROPIC_API_KEY` or configure `anthropic.api_key` in Rails credentials. Use `ANTHROPIC_MODEL` to select a model. |
-| `ollama` | Set `OLLAMA_URL` to the Ollama server URL (defaults to `http://localhost:11434`). Use `OLLAMA_MODEL` to select an installed model. |
+| `ollama` | Set `OLLAMA_URL` to the Ollama server URL (defaults to `http://localhost:11434`). Use `OLLAMA_MODEL` to select an installed model. `OLLAMA_THINKING_TOKENS` (default 8192) adds output room for models that reason before calling a tool. |
 
 ## Deploy
 

@@ -6,7 +6,7 @@ module Llm
           model: ENV.fetch("OLLAMA_MODEL", "qwen3:8b"),
           messages: [ { role: "system", content: system.to_s }, *map_history(messages) ],
           stream: false,
-          options: { num_predict: max_tokens }
+          options: { num_predict: max_tokens + thinking_tokens }
         }
         payload[:tools] = tools.map do |tool|
           { type: "function", function: { name: tool.name, description: tool.description, parameters: tool.input_schema } }
@@ -17,6 +17,10 @@ module Llm
       end
 
       private
+
+      # Local thinking models reason before answering, and that text counts
+      # against num_predict. Without headroom the tool call gets cut off.
+      def thinking_tokens = Integer(ENV.fetch("OLLAMA_THINKING_TOKENS", "8192"), 10)
 
       def map_history(messages)
         tool_names = {}
