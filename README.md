@@ -51,6 +51,32 @@ To run a focused spec after setup, use `bundle exec rspec spec/models/review_run
 | `anthropic` | Set `ANTHROPIC_API_KEY` or configure `anthropic.api_key` in Rails credentials. Use `ANTHROPIC_MODEL` to select a model. |
 | `ollama` | Set `OLLAMA_URL` to the Ollama server URL (defaults to `http://localhost:11434`). Use `OLLAMA_MODEL` to select an installed model. |
 
+## Deploy
+
+Run the production image behind an HTTPS reverse proxy. Set these values in an
+environment file kept outside the repository.
+
+- Set `APP_HOST` to the public hostname, such as `reviews.example.com`. Password
+  reset links use HTTPS.
+- Set `DB_HOST` to a PostgreSQL server reachable from the container and set
+  `REVIEW_CREW_DATABASE_PASSWORD` for the `review_crew` role. Provision the
+  primary, cache, queue, and cable databases listed in `config/database.yml`, or
+  let the entrypoint create them with a role that has permission.
+- Supply `RAILS_MASTER_KEY` for Rails credentials, or set `SECRET_KEY_BASE` if
+  using environment variables for all secrets.
+- Set `SMTP_ADDRESS`, `SMTP_USER_NAME`, and `SMTP_PASSWORD` for the mail relay.
+  `SMTP_PORT` defaults to 587 and `SMTP_AUTHENTICATION` to `plain`. The relay
+  must support STARTTLS. You can also set the corresponding snake-case keys
+  under `smtp` in Rails credentials. Environment values take precedence.
+
+```sh
+docker build -t review_crew .
+docker run -d -p 80:80 --env-file /path/to/review-crew.env --name review_crew review_crew
+```
+
+The image enables Solid Queue in Puma, so the same container serves requests
+and processes review and mail jobs.
+
 ## How it was built
 
 One engineer coordinated AI coding agents across isolated worktrees. The [build log](docs/build-log.md) records the work and verification, and the [plans](docs/plans/) define the contracts and scope for each wave.

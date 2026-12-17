@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
 # check=error=true
 
-# This Dockerfile is designed for production, not development. Use with Kamal or build'n'run by hand:
+# See the README Deploy section for the required environment and PostgreSQL setup.
 # docker build -t review_crew .
-# docker run -d -p 80:80 -e RAILS_MASTER_KEY=<value from config/master.key> --name review_crew review_crew
+# docker run -d -p 80:80 --env-file /path/to/review-crew.env --name review_crew review_crew
 
 # For a containerized dev environment, see Dev Containers: https://guides.rubyonrails.org/getting_started_with_devcontainer.html
 
@@ -71,6 +71,9 @@ COPY --chown=rails:rails --from=build /rails /rails
 
 # Entrypoint prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]
+
+# Run Solid Queue alongside Puma so the container processes reviews and password reset mail.
+ENV SOLID_QUEUE_IN_PUMA=1
 
 # Start server via Thruster by default, this can be overwritten at runtime
 EXPOSE 80
