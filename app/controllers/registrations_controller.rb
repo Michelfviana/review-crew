@@ -1,6 +1,4 @@
 class RegistrationsController < ApplicationController
-  MIN_PASSWORD_LENGTH = 8
-
   allow_unauthenticated_access
   before_action :redirect_signed_in_user
   rate_limit to: 10, within: 3.minutes, only: :create, with: -> { render_throttled }
@@ -12,7 +10,7 @@ class RegistrationsController < ApplicationController
   def create
     @user = User.new(registration_params)
 
-    if long_enough_password? && @user.save
+    if @user.save
       start_new_session_for @user
       redirect_to root_url, notice: "Welcome to Review Crew."
     else
@@ -27,14 +25,6 @@ class RegistrationsController < ApplicationController
 
     def redirect_signed_in_user
       redirect_to root_path if authenticated?
-    end
-
-    def long_enough_password?
-      return true if @user.password.to_s.length >= MIN_PASSWORD_LENGTH
-
-      @user.validate
-      @user.errors.add(:password, "must be at least #{MIN_PASSWORD_LENGTH} characters")
-      false
     end
 
     def render_throttled

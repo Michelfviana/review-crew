@@ -13,7 +13,7 @@
     </div>
     <div>
       <%= form.label :llm_provider, "Model provider", class: "block text-sm font-medium text-slate-800" %>
-      <%= form.select :llm_provider, Llm::PROVIDERS.map { |provider| [ provider.humanize, provider ] }, {}, class: field_classes %>
+      <%= form.select :llm_provider, Llm.available_providers.map { |provider| [ provider.humanize, provider ] }, {}, class: field_classes %>
     </div>
   </div>
 

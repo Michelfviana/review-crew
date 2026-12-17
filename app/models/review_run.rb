@@ -24,6 +24,7 @@ class ReviewRun < ApplicationRecord
   validates :title, presence: true, length: { maximum: 120 }
   validates :diff, presence: true, length: { maximum: MAX_DIFF_BYTES }
   validates :token_budget, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 1_000_000 }
+  validate :provider_available, on: :create
 
   scope :recent, -> { order(created_at: :desc) }
 
@@ -49,6 +50,12 @@ class ReviewRun < ApplicationRecord
   def tokens_used = agent_steps.sum("input_tokens + output_tokens")
 
   def budget_exceeded? = tokens_used >= token_budget
+
+  def provider_available
+    return if llm_provider.blank? || Llm.available?(llm_provider)
+
+    errors.add(:llm_provider, "is not enabled on this server")
+  end
 
   def duration
     return unless started_at

@@ -12,6 +12,19 @@ module Llm
   class RateLimited < RetryableError; end
   class Timeout < RetryableError; end
 
+  # Providers a user may pick. Paid ones appear only once the operator has
+  # configured them, so no one can spend on a provider that was never enabled.
+  def self.available_providers = PROVIDERS.select { |provider| available?(provider) }
+
+  def self.available?(provider)
+    case provider.to_s
+    when "fake" then true
+    when "anthropic" then Rails.application.credentials.dig(:anthropic, :api_key).present? || ENV["ANTHROPIC_API_KEY"].present?
+    when "ollama" then ENV["OLLAMA_URL"].present? || Rails.env.development?
+    else false
+    end
+  end
+
   def self.client(provider)
     case provider.to_s
     when "fake" then Adapters::Fake.new
