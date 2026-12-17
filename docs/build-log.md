@@ -42,3 +42,9 @@ independent check.
 - **Reviews:** 17 findings in the first cross-model review, 6 new confirmed ones in the re-review; fixed or documented as known limitations in the README.
 - **Real-model runs:** 2 on local Ollama: the first failed at the reviewer and was diagnosed; the second, after the fix, completed.
 - **Lead mistakes, recorded above:** a commit with a failing spec hidden by a pipe; a wrong completion read from a page; a wrong root cause logged first for the Ollama failure; a new high-severity budget issue introduced by the Ollama fix, caught by the re-review.
+
+## After the clock
+
+| Time | Who | What |
+| :-- | :-- | :-- |
+| 2026-12-17 12:45 | Claude (lead) | Restarting the dev server for the engineer's own test: every page returned 500. F2's custom log filter called `String#include?` on keys that can be Symbols. The 211-spec suite missed it, and the earlier dev servers had booted before the merge (initializers do not reload). Reproduced with a spec, fixed, `bin/ci` green (213 specs); signed-in pages checked in the browser. |

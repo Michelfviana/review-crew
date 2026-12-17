@@ -9,6 +9,8 @@ Rails.application.config.filter_parameters += [
 
 # Rails filters query strings before decoding the parameter names.
 Rails.application.config.filter_parameters << lambda do |key, value|
+  # Keys can be Symbols too (attribute hashes), not only request Strings.
+  key = key.to_s
   if key.include?("%") && URI::DEFAULT_PARSER.unescape(key).casecmp?("token") && value.is_a?(String)
     value.replace("[FILTERED]")
   end
