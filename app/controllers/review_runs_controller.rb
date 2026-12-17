@@ -21,6 +21,7 @@ class ReviewRunsController < ApplicationController
 
     if @review_run.save
       ReviewRunJob.perform_later(@review_run)
+      # nosemgrep: ruby.rails.security.audit.xss.avoid-redirect.avoid-redirect -- record scoped to Current.user, resolves to its own path
       redirect_to @review_run
     else
       render :new, status: :unprocessable_content

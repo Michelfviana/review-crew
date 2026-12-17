@@ -1,0 +1,8 @@
+# Generated caches (bootsnap compiles gem code that embeds test keys) are
+# git-ignored and never committed; scan only what can reach the repository.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "git-ignored build output"
+paths = ['^tmp/', '^log/', '^coverage/']

@@ -22,6 +22,7 @@ class PasswordsController < ApplicationController
       @user.sessions.destroy_all
       redirect_to new_session_path, notice: "Password has been reset."
     else
+      # nosemgrep: ruby.rails.security.audit.xss.avoid-redirect.avoid-redirect -- route helper: same host, token is a path segment
       redirect_to edit_password_path(params[:token]), alert: "Passwords did not match."
     end
   end
