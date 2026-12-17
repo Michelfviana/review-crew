@@ -15,6 +15,13 @@ RSpec.describe AgentStep do
     expect(step.latency_ms).to be >= 0
   end
 
+  it "clears a previous failure when restarted" do
+    step.start!
+    step.fail!("boom")
+    step.start!
+    expect(step).to have_attributes(status: "running", error_message: nil, finished_at: nil)
+  end
+
   it "accumulates usage per iteration" do
     2.times { step.record_usage!(Llm::Response.new(input_tokens: 10, output_tokens: 5)) }
     expect(step.reload).to have_attributes(input_tokens: 20, output_tokens: 10, iterations: 2)

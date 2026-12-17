@@ -3,7 +3,7 @@ class UnifiedDiff
   AddedLine = Data.define(:file_path, :line, :text)
   FileDiff = Data.define(:path, :added_lines, :raw)
 
-  HUNK_HEADER = /\A@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/
+  HUNK_HEADER = /\A@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/
 
   def self.parse(text) = new(text)
 
@@ -21,28 +21,41 @@ class UnifiedDiff
 
   private
 
+  # Hunk bodies are consumed by the line counts in their "@@" header, so a
+  # removed line that starts with "---" is never mistaken for a file header.
   def parse(text)
     files = []
     current = nil
-    new_line = nil
+    git_header = false # "diff --git" already opened the file that "+++" names
+    new_line = old_left = new_left = 0
 
     text.each_line(chomp: true) do |row|
-      if row.start_with?("diff --git ")
-        current = start_file(files, row[%r{ b/(.+)\z}, 1])
-        new_line = nil
-      elsif row.start_with?("+++ ")
-        path = row.delete_prefix("+++ ").delete_prefix("b/")
-        current = start_file(files, path) if current.nil? && path != "/dev/null"
-      elsif (match = HUNK_HEADER.match(row))
-        new_line = match[1].to_i
-      elsif current && new_line
-        current[:raw] << row
-        if row.start_with?("+")
+      if old_left.positive? || new_left.positive?
+        case row[0]
+        when "+"
           current[:added] << AddedLine.new(current[:path], new_line, row[1..])
           new_line += 1
-        elsif row.start_with?(" ")
+          new_left -= 1
+        when "-"
+          old_left -= 1
+        when " ", nil
           new_line += 1
+          new_left -= 1
+          old_left -= 1
         end
+        current[:raw] << row unless row.start_with?("\\")
+      elsif row.start_with?("diff --git ")
+        current = start_file(files, row[%r{ b/(.+)\z}, 1])
+        git_header = true
+      elsif row.start_with?("+++ ")
+        path = row.delete_prefix("+++ ").sub(/\t.*\z/, "").delete_prefix("b/")
+        current = start_file(files, path) unless git_header || path == "/dev/null"
+        git_header = false
+      elsif current && (match = HUNK_HEADER.match(row))
+        old_left = match[2] ? match[2].to_i : 1
+        new_line = match[3].to_i
+        new_left = match[4] ? match[4].to_i : 1
+        current[:raw] << row
       end
     end
 

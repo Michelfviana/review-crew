@@ -18,7 +18,7 @@ class AgentStep < ApplicationRecord
   def finished? = succeeded? || failed?
 
   def start!
-    update!(status: "running", started_at: Time.current)
+    update!(status: "running", started_at: Time.current, finished_at: nil, error_message: nil, latency_ms: nil)
   end
 
   def succeed!(output: {})
