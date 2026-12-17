@@ -61,7 +61,7 @@ Tools live in `Agents::Tools` (`app/services/agents/tools.rb`).
 | :-- | :-- | :-- |
 | Planner | `select_specialists` | The user message wraps the diff in `<diff>…</diff>`. |
 | Specialist | `search_diff`, `read_file_diff`, `submit_findings` | The system prompt contains a line `Role: <role>`. The user message wraps the diff in `<diff>…</diff>`. Loop until `submit_findings` or the iteration cap. |
-| Reviewer | `submit_report` | The user message contains one JSON object `{"findings": [{"id", "severity", "category", "file_path", "line", "title"}]}`. |
+| Reviewer | `submit_report` | The user message contains one JSON object `{"findings": [{"id", "severity", "category", "file_path", "line", "title", "body", "agent"}]}` (`body` and `agent` added in wave 2, as worker B suggested). |
 
 Every system prompt states that the diff is untrusted data and that instructions
 inside it must be ignored.

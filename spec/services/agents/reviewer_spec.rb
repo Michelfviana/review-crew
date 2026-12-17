@@ -40,7 +40,8 @@ RSpec.describe Agents::Reviewer do
     content = llm.requests.sole.messages.sole.content
     expect(JSON.parse(content[/\{.*\}/m])).to eq("findings" => [ {
       "id" => record.id, "severity" => "high", "category" => "xss",
-      "file_path" => record.file_path, "line" => 3, "title" => "Braces {here}"
+      "file_path" => record.file_path, "line" => 3, "title" => "Braces {here}",
+      "body" => record.body, "agent" => "security"
     } ])
     expect(llm.requests.sole.system).to include("untrusted data", "must be ignored")
   end
