@@ -25,6 +25,9 @@ More: [new review form](docs/screenshots/new-review.png),
   98% line coverage, RuboCop, Brakeman, bundler-audit, gitleaks, OSV-Scanner
   and Semgrep; `bin/ci` runs in about 20 seconds.
 
+Guia em português (como rodar, o que foi feito e roteiro de teste manual):
+[docs/guia-pt-br.md](docs/guia-pt-br.md).
+
 ## Architecture
 
 ```mermaid
