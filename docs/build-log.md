@@ -1,0 +1,14 @@
+# Build log
+
+Wall-clock record of how review-crew was built by one engineer orchestrating AI
+coding agents. Times are local (UTC-3); commit timestamps in `git log` are the
+independent check.
+
+| Time | Wave | Who | What |
+| :-- | :-- | :-- | :-- |
+| 2026-12-16 21:24 | 0 | Engineer + Claude (lead) | Clock started. Plan approved (`docs/plans/2026-12-16-review-crew.md`). |
+| 2026-12-16 21:25 | 0 | Claude (lead) | `rails new` (8.1.4.1, Postgres, Tailwind, Solid stack); RSpec, FactoryBot, WebMock, SimpleCov, Cuprite added. |
+| 2026-12-16 21:29 | 0 | Claude (lead) | Auth generator; `ReviewRun`/`AgentStep`/`Finding` with state machine; LLM contracts (`Llm::Message/Tool/ToolCall/Response`), `UnifiedDiff`, `Agents::Tools`, deterministic `Fake` adapter; Wave 0 specs. RuboCop and Zeitwerk green. |
+| 2026-12-16 21:30 | 0 | — | **Blocked:** PostgreSQL server not installed on the host; specs cannot run yet. |
+| 2026-12-16 21:35 | 0 | Engineer + Claude (lead) | Switched dev DB to Docker (`compose.yaml`, Postgres 18) instead of a host install: reproducible for anyone cloning. Engineer added user to `docker` group (~4 min idle, not counted as build time). |
+| 2026-12-16 21:36 | 0 | Claude (lead) | Wave 0 done: 26 specs green, RuboCop clean. |

@@ -1,0 +1,44 @@
+class AgentStep < ApplicationRecord
+  ROLES = %w[planner security performance rails_conventions tests reviewer].freeze
+  SPECIALIST_ROLES = %w[security performance rails_conventions tests].freeze
+  STATUSES = %w[queued running succeeded failed].freeze
+
+  belongs_to :review_run
+  has_many :findings, dependent: :destroy
+
+  enum :role, ROLES.index_by(&:itself), validate: true
+  enum :status, STATUSES.index_by(&:itself), default: "queued", validate: true
+
+  validates :role, uniqueness: { scope: :review_run_id }
+
+  scope :specialists, -> { where(role: SPECIALIST_ROLES) }
+
+  def specialist? = SPECIALIST_ROLES.include?(role)
+
+  def finished? = succeeded? || failed?
+
+  def start!
+    update!(status: "running", started_at: Time.current)
+  end
+
+  def succeed!(output: {})
+    update!(status: "succeeded", output:, finished_at: Time.current, latency_ms: elapsed_ms)
+  end
+
+  def fail!(message)
+    update!(status: "failed", error_message: message, finished_at: Time.current, latency_ms: elapsed_ms)
+  end
+
+  def record_usage!(response)
+    increment(:input_tokens, response.input_tokens.to_i)
+    increment(:output_tokens, response.output_tokens.to_i)
+    increment(:iterations)
+    save!
+  end
+
+  private
+
+  def elapsed_ms
+    started_at ? ((Time.current - started_at) * 1000).round : nil
+  end
+end

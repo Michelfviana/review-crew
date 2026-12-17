@@ -1,0 +1,51 @@
+class ReviewRun < ApplicationRecord
+  STATUSES = %w[pending planning reviewing consolidating completed failed].freeze
+  TERMINAL_STATUSES = %w[completed failed].freeze
+  # Allowed forward transitions; any non-terminal state may also fail.
+  TRANSITIONS = {
+    "pending" => %w[planning],
+    "planning" => %w[reviewing],
+    "reviewing" => %w[consolidating],
+    "consolidating" => %w[completed]
+  }.freeze
+  MAX_DIFF_BYTES = 200_000
+
+  class InvalidTransition < StandardError; end
+
+  belongs_to :user
+  has_many :agent_steps, dependent: :destroy
+  has_many :findings, dependent: :destroy
+
+  enum :status, STATUSES.index_by(&:itself), default: "pending", validate: true
+  enum :llm_provider, Llm::PROVIDERS.index_by(&:itself), prefix: :provider, validate: true
+
+  validates :title, presence: true, length: { maximum: 120 }
+  validates :diff, presence: true, length: { maximum: MAX_DIFF_BYTES }
+  validates :token_budget, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 1_000_000 }
+
+  scope :recent, -> { order(created_at: :desc) }
+
+  def terminal? = TERMINAL_STATUSES.include?(status)
+
+  def transition_to!(new_status, error_message: nil)
+    new_status = new_status.to_s
+    allowed = TRANSITIONS.fetch(status, []) + (terminal? ? [] : %w[failed])
+    raise InvalidTransition, "#{status} -> #{new_status}" unless allowed.include?(new_status)
+
+    attrs = { status: new_status }
+    attrs[:started_at] = Time.current if status == "pending"
+    attrs[:finished_at] = Time.current if TERMINAL_STATUSES.include?(new_status)
+    attrs[:error_message] = error_message if error_message
+    update!(attrs)
+  end
+
+  def tokens_used = agent_steps.sum("input_tokens + output_tokens")
+
+  def budget_exceeded? = tokens_used >= token_budget
+
+  def duration
+    return unless started_at
+
+    (finished_at || Time.current) - started_at
+  end
+end
