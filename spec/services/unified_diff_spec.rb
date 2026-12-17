@@ -35,6 +35,57 @@ RSpec.describe UnifiedDiff do
     expect(described_class.parse(text).added_lines.map { |l| [ l.file_path, l.line, l.text ] }).to eq([ [ "x.md", 1, "new rule" ] ])
   end
 
+  it "takes the destination path from the quoted file header" do
+    text = <<~'DIFF'
+      diff --git "a/old.rb" "b/old.rb"
+      --- "a/old.rb"
+      +++ "b/sp ace.rb"
+      @@ -1 +1 @@
+      -old
+      +new
+    DIFF
+
+    parsed = described_class.parse(text)
+    expect(parsed.paths).to eq([ "sp ace.rb" ])
+    expect(parsed.added_lines.first.file_path).to eq("sp ace.rb")
+  end
+
+  it "decodes octal bytes and escaped punctuation in plain file headers" do
+    text = <<~'DIFF'
+      --- /dev/null
+      +++ "b/caf\303\251\\\".rb"
+      @@ -0,0 +1 @@
+      +changed
+    DIFF
+    text.sub!(".rb\"\n", ".rb\"\t2026-12-16\n")
+
+    expect(described_class.parse(text).paths).to eq([ "café\\\".rb" ])
+  end
+
+  it "keeps the old quoted path for a deletion" do
+    text = <<~'DIFF'
+      diff --git "a/sp ace.rb" "b/sp ace.rb"
+      deleted file mode 100644
+      --- "a/sp ace.rb"
+      +++ /dev/null
+      @@ -1 +0,0 @@
+      -old
+    DIFF
+
+    parsed = described_class.parse(text)
+    expect(parsed.paths).to eq([ "sp ace.rb" ])
+    expect(parsed.added_lines).to be_empty
+  end
+
+  it "uses the quoted destination for a binary change with no file headers" do
+    text = <<~'DIFF'
+      diff --git "a/caf\303\251.png" "b/caf\303\251.png"
+      Binary files "a/caf\303\251.png" and "b/caf\303\251.png" differ
+    DIFF
+
+    expect(described_class.parse(text).paths).to eq([ "café.png" ])
+  end
+
   it "returns no files for empty input" do
     expect(described_class.parse(nil).files).to be_empty
   end

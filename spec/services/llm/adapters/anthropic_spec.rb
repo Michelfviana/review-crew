@@ -108,11 +108,34 @@ RSpec.describe Llm::Adapters::Anthropic do
     429 => Llm::RateLimited, 500 => Llm::RetryableError,
     529 => Llm::RetryableError, 401 => Llm::Error
   }.each do |status, error_class|
-    it "maps HTTP #{status} and redacts the key from the provider message" do
-      stub_request(:post, url).to_return_json(status:, body: { error: { message: "Request failed for #{api_key}" } })
+    it "maps HTTP #{status} without exposing upstream details" do
+      stub_request(:post, url).to_return_json(status:, body: { error: { message: "Request failed for #{api_key}\nPrivate diff contents" } })
 
-      expect { chat }.to raise_error(error_class, "Request failed for [REDACTED]") do |error|
+      expect { chat }.to raise_error(error_class, "Provider returned HTTP #{status}") do |error|
         expect(error.class).to eq(error_class)
+        expect(error.cause).to be_nil
+      end
+    end
+  end
+
+  {
+    "missing content" => { error: "Private diff contents" },
+    "non-array content" => { content: {} },
+    "non-object block" => { content: [ nil ] },
+    "missing block type" => { content: [ {} ] },
+    "missing text" => { content: [ { type: "text" } ] },
+    "non-string text" => { content: [ { type: "text", text: [] } ] },
+    "missing tool ID" => { content: [ { type: "tool_use", name: "search", input: {} } ] },
+    "non-object tool input" => { content: [ { type: "tool_use", id: "id", name: "search", input: [] } ] },
+    "non-object usage" => { content: [], usage: nil },
+    "non-integer token count" => { content: [], usage: { input_tokens: "4" } },
+    "non-string stop reason" => { content: [], stop_reason: [] }
+  }.each do |description, body|
+    it "rejects #{description} in a successful response" do
+      stub_request(:post, url).to_return_json(body:)
+
+      expect { chat }.to raise_error(Llm::Error, "Provider returned an invalid response") do |error|
+        expect(error.cause).to be_nil
       end
     end
   end

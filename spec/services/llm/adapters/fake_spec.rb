@@ -14,6 +14,28 @@ RSpec.describe Llm::Adapters::Fake do
     expect(response.tool_call("select_specialists").arguments["roles"]).to eq(AgentStep::SPECIALIST_ROLES)
   end
 
+  it "plans and reviews quoted test paths and skips hunks with no usable path" do
+    patch = <<~DIFF
+      diff --git unresolved
+      @@ -0,0 +1 @@
+      +skip
+      diff --git "a/spec/sp ace_spec.rb" "b/spec/sp ace_spec.rb"
+      --- /dev/null
+      +++ "b/spec/sp ace_spec.rb"
+      @@ -0,0 +1 @@
+      +skip
+    DIFF
+    message = Llm::Message.new(role: :user, content: "<diff>\n#{patch}</diff>")
+
+    plan = llm.chat(system: "Plan.", messages: [ message ], tools: [ Agents::Tools::SELECT_SPECIALISTS ])
+    expect(plan.tool_call("select_specialists").arguments["roles"]).to eq(AgentStep::SPECIALIST_ROLES)
+
+    result = Llm::Message.new(role: :tool, content: "[]", tool_call_id: "search")
+    review = specialist_turn("tests", [ message, result ])
+    findings = review.tool_call("submit_findings").arguments.fetch("findings")
+    expect(findings.pluck("file_path")).to eq([ "spec/sp ace_spec.rb" ])
+  end
+
   it "searches the diff before submitting, exercising the tool loop" do
     first = specialist_turn("security", [ diff_message ])
     expect(first.tool_calls.map(&:name)).to eq([ "search_diff" ])
