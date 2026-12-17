@@ -68,6 +68,8 @@ environment file kept outside the repository.
   `SMTP_PORT` defaults to 587 and `SMTP_AUTHENTICATION` to `plain`. The relay
   must support STARTTLS. You can also set the corresponding snake-case keys
   under `smtp` in Rails credentials. Environment values take precedence.
+- Set `MAIL_FROM` to a sender your relay has verified, such as
+  `Review Crew <reviews@example.com>`.
 
 ```sh
 docker build -t review_crew .
