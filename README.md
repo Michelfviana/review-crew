@@ -2,6 +2,28 @@
 
 Review Crew turns a pasted code diff into a ranked review report. A planner selects the relevant specialists, who review the diff in parallel for security, performance, Rails conventions, and test coverage. A reviewer consolidates their findings, and the browser shows progress as the review runs.
 
+![Report of a real review run on a local Ollama model](docs/screenshots/report-ollama.png)
+
+*A real run on a local model (Ollama, `ornith-1.5:9b`, desktop GPU): four
+specialists in parallel, 15 findings consolidated to 10 in 4 min 14 s.
+More: [new review form](docs/screenshots/new-review.png),
+[report with the deterministic fake model](docs/screenshots/report-fake.png).*
+
+## Highlights
+
+- **Agent flow on plain Rails:** Solid Queue jobs fan out to parallel
+  specialists; a row-locked fan-in consolidates exactly once; Turbo 8 morph
+  refreshes stream progress over Action Cable.
+- **Pluggable models:** one `chat` contract for Anthropic, Ollama and a
+  deterministic fake that runs the real orchestration path in tests and demos.
+- **Defensive by default:** token budget reserved under a lock before every
+  call, retries that never double-count, stuck-run recovery, tool calls
+  validated against their schema, the diff treated as untrusted data, paid
+  providers behind an explicit grant and daily caps.
+- **Verified:** 211 specs (unit, request, channel, job, end-to-end browser),
+  98% line coverage, RuboCop, Brakeman, bundler-audit, gitleaks, OSV-Scanner
+  and Semgrep; `bin/ci` runs in about 20 seconds.
+
 ## Architecture
 
 ```mermaid
@@ -81,7 +103,45 @@ and processes review and mail jobs.
 
 ## How it was built
 
-One engineer coordinated AI coding agents across isolated worktrees. The [build log](docs/build-log.md) records the work and verification, and the [plans](docs/plans/) define the contracts and scope for each wave.
+One engineer, acting as orchestrator, built this in about one hour of wall-clock
+time on 2026-12-16 (21:24 to 22:20 local, including a 4-minute pause to add a
+Docker group), coordinating AI coding agents in isolated git worktrees through
+Orca. Every step, including the mistakes,
+is in the timestamped [build log](docs/build-log.md); `git log` is the
+independent check.
 
-- **TODO:** Add screenshots of a live run and its final report.
-- **TODO:** Publish final build time, test count, and coverage.
+| Wave | What | Who |
+| --- | --- | --- |
+| 0 | Plan, contracts, domain models, fake model | Claude (lead) |
+| 1 | LLM adapters, agents, live UI, CI, in parallel | 4 workers: 2 Claude, 2 Codex |
+| 2 | Job orchestration, end-to-end browser test | Claude (lead) |
+| 3 | Security gate, cross-model review, 3 parallel fix workers, re-review, real-model runs | Codex review, 1 Claude + 2 Codex fixers, lead |
+
+- **Plans first:** each worker got a self-contained brief with file ownership
+  and acceptance checks ([plans](docs/plans/)), so parallel work merged without
+  conflicts.
+- **Cross-model review:** Codex reviewed the whole codebase read-only in a
+  fresh session, separate from the workers that wrote it. Both review rounds are saved verbatim in
+  [docs/reviews](docs/reviews/), with what was fixed and what was not.
+- **Real-model testing:** the fake model kept tests fast; runs on a real local
+  model found a failure the fake never could (a thinking model spending its
+  whole output budget before calling its tool), which was reproduced, fixed
+  spec-first and confirmed with a second real run.
+
+## Known limitations
+
+Open items from the [re-review](docs/reviews/2026-12-16-wave-3-codex-re-review.md),
+left on purpose for this portfolio scope:
+
+- **Recovery leases:** stuck-run recovery uses timestamps, not attempt
+  generations; a worker that stalls for over 10 minutes and then returns could
+  write after its step was re-dispatched.
+- **Login during a password reset:** a login that verified the old password
+  just before a reset commits can still create a session.
+- **Prompt injection:** tool authority and schemas are enforced in code, but the
+  verdict itself still depends on the model; there are no adversarial
+  evaluations yet.
+- **Ollama billing classification:** a loopback Ollama URL is treated as free;
+  a local proxy to paid inference would bypass the paid-provider caps.
+- **Ingress logs:** Rails filters the reset token, but a reverse proxy that logs
+  full query strings would keep it.
