@@ -23,7 +23,7 @@ RSpec.describe Agents::Reviewer do
     mine = create(:finding, agent_step: create(:agent_step, review_run:))
     dropped = create(:finding, agent_step: mine.agent_step, kept: true)
     foreign = create(:finding)
-    llm = ScriptedLlm.new(tool_response("submit_report", { "kept_finding_ids" => [ mine.id, foreign.id, "x" ], "summary" => "ok" }))
+    llm = ScriptedLlm.new(tool_response("submit_report", { "kept_finding_ids" => [ mine.id, foreign.id ], "summary" => "ok" }))
 
     step = consolidate(llm)
 

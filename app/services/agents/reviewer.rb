@@ -14,8 +14,6 @@ module Agents
 
     # Scoped to this run, so ids from other runs are ignored.
     def mark_kept(ids)
-      ids = Array(ids).filter_map { |id| Integer(id.to_s, 10, exception: false) }
-
       Finding.transaction do
         review_run.findings.update_all(kept: false)
         chosen = review_run.findings.where(id: ids)

@@ -4,6 +4,8 @@ module Agents
   class DiffTools
     MAX_MATCHES = 50
     MAX_TEXT = 500
+    MAX_PATHS = 50
+    MAX_OUTPUT_BYTES = 40_000
     MATCH_TIMEOUT = 0.5 # seconds per line
     SEARCH_TIMEOUT = 2.0 # seconds per search
 
@@ -16,14 +18,31 @@ module Agents
         case tool_call.name
         when Tools::SEARCH_DIFF.name then search(tool_call.arguments["pattern"])
         when Tools::READ_FILE_DIFF.name then read(tool_call.arguments["file_path"])
-        else { "error" => "unknown tool: #{tool_call.name}" }
+        else { "error" => "unknown tool: #{tool_call.name.to_s.truncate(100)}" }
         end
-      JSON.generate(result)
+      bounded(result)
     end
 
     private
 
     attr_reader :diff
+
+    # Drops matches, or cuts the file diff, until the JSON fits.
+    def bounded(result)
+      json = JSON.generate(result)
+      while json.bytesize > MAX_OUTPUT_BYTES
+        if result["matches"].present?
+          result["matches"].pop
+        elsif result["diff"].present?
+          result["diff"] = result["diff"].byteslice(0, result["diff"].bytesize / 2).scrub("")
+        else
+          result = { "error" => "tool output too large" }
+        end
+        result["truncated"] = true
+        json = JSON.generate(result)
+      end
+      json
+    end
 
     def search(pattern)
       return { "error" => "pattern must be a non-empty string" } unless pattern.is_a?(String) && !pattern.empty?
@@ -37,7 +56,7 @@ module Agents
     rescue Regexp::TimeoutError
       { "error" => "search timed out; use a simpler pattern" }
     rescue RegexpError, ArgumentError, EncodingError => e
-      { "error" => "invalid regex: #{e.message}" }
+      { "error" => "invalid regex: #{e.message.truncate(MAX_TEXT)}" }
     end
 
     def matching_lines(regexp, limit:)
@@ -51,7 +70,10 @@ module Agents
 
     def read(path)
       file = diff.file(path)
-      return { "error" => "file not in diff", "files" => diff.paths } unless file
+      unless file
+        paths = diff.paths.first(MAX_PATHS).map { |name| name.to_s.truncate(200) }
+        return { "error" => "file not in diff", "files" => paths }
+      end
 
       { "file_path" => file.path, "diff" => file.raw }
     end
