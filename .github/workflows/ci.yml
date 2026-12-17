@@ -3,7 +3,9 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [ main ]
+
+permissions:
+  contents: read
 
 jobs:
   scan_ruby:
@@ -12,6 +14,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -20,16 +24,18 @@ jobs:
 
       - name: Scan for common Rails security vulnerabilities using static analysis
         run: bin/brakeman --no-pager
-      
+
       - name: Scan for known security vulnerabilities in gems used
-        run: bin/bundler-audit
-      
+        run: bin/bundler-audit check --update
+
   scan_js:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -46,6 +52,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -64,4 +72,68 @@ jobs:
 
       - name: Lint code for consistent style
         run: bin/rubocop -f github
+
+  test:
+    runs-on: ubuntu-24.04
+    env:
+      RAILS_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_USER: review_crew
+      DB_PASSWORD: review_crew
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: review_crew
+          POSTGRES_PASSWORD: review_crew
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U review_crew -d review_crew -h 127.0.0.1"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Check Chrome
+        run: google-chrome --version
+
+      - name: Prepare the test database
+        env:
+          DB_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: bin/rails db:prepare
+
+      - name: Build Tailwind CSS
+        run: bin/rails tailwindcss:build
+
+      - name: Run RSpec
+        id: rspec
+        env:
+          DB_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: bundle exec rspec
+
+      - name: Upload coverage
+        if: ${{ !cancelled() && (steps.rspec.outcome == 'success' || steps.rspec.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/
+
+      - name: Upload failed system test screenshots
+        if: ${{ failure() && steps.rspec.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: system-test-screenshots
+          path: tmp/screenshots/
+          if-no-files-found: ignore
 
