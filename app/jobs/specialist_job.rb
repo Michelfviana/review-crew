@@ -2,9 +2,12 @@
 class SpecialistJob < ApplicationJob
   queue_as :default
 
-  # After the last attempt the step is already marked failed; let the run go on.
-  retry_on Llm::RetryableError, wait: :polynomially_longer, attempts: 3 do |job, _error|
-    ReviewRuns::FanIn.call(job.arguments.first)
+  # The step stays queued between attempts; only the last one fails it and lets
+  # the run go on.
+  retry_on Llm::RetryableError, wait: :polynomially_longer, attempts: 3 do |job, error|
+    review_run, role = job.arguments
+    review_run.agent_steps.where(role:).queued.each { |step| step.fail!(error.message.truncate(1_000)) }
+    ReviewRuns::FanIn.call(review_run)
   end
 
   def perform(review_run, role)

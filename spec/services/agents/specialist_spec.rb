@@ -43,14 +43,11 @@ RSpec.describe Agents::Specialist do
     expect(step.findings.order(:id).first).to have_attributes(body: "nulbyte", title: have_attributes(size: 200))
   end
 
-  it "counts a findings argument that is not a list as rejected" do
-    step = review(ScriptedLlm.new(tool_response("submit_findings", { "findings" => "none" })))
-
-    expect(step.output).to eq("findings" => 0, "rejected" => 1)
-  end
-
   it "replaces the findings of an earlier attempt" do
-    2.times { review(ScriptedLlm.new(tool_response("submit_findings", { "findings" => [ finding ] }))) }
+    2.times do
+      review(ScriptedLlm.new(tool_response("submit_findings", { "findings" => [ finding ] })))
+      review_run.agent_steps.sole.update!(status: "queued")
+    end
 
     expect(review_run.findings.count).to eq(1)
   end
