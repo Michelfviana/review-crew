@@ -2,7 +2,7 @@ module Agents
   class Reviewer < Base
     def call
       run_step("reviewer") do |step|
-        findings = review_run.findings.order(:id).to_a
+        findings = review_run.findings.includes(:agent_step).order(:id).to_a
         arguments = converse(step, system: Prompts.reviewer, tools: [ Tools::SUBMIT_REPORT ],
                                    terminal: Tools::SUBMIT_REPORT, message: Prompts.findings_message(findings))
         kept = mark_kept(arguments["kept_finding_ids"])

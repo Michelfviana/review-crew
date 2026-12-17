@@ -56,7 +56,9 @@ module Agents
     end
 
     def findings_message(findings)
-      rows = findings.map { |f| f.slice(:id, :severity, :category, :file_path, :line, :title) }
+      rows = findings.map do |f|
+        f.slice(:id, :severity, :category, :file_path, :line, :title, :body).merge("agent" => f.agent_step.role)
+      end
       "Consolidate these findings.\n#{JSON.generate("findings" => rows)}"
     end
 

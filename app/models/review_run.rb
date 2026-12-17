@@ -39,6 +39,11 @@ class ReviewRun < ApplicationRecord
     update!(attrs)
   end
 
+  # Idempotent: a run that already ended keeps its outcome.
+  def fail!(message)
+    with_lock { transition_to!(:failed, error_message: message) unless terminal? }
+  end
+
   def tokens_used = agent_steps.sum("input_tokens + output_tokens")
 
   def budget_exceeded? = tokens_used >= token_budget
