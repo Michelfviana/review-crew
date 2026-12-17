@@ -46,6 +46,31 @@ RSpec.describe "Token budget reservations" do
     expect(review_run.agent_steps.sole).to have_attributes(input_tokens: 0, reserved_tokens: 0)
   end
 
+  # Codex re-review: Ollama generates up to max_tokens plus thinking headroom,
+  # so reserving only max_tokens let a call settle above its hold.
+  it "reserves the provider's full output ceiling" do
+    review_run.update_columns(llm_provider: "ollama", token_budget: 10_000)
+    llm = ScriptedLlm.new(submit)
+
+    expect { review(llm, "security") }.to raise_error(Agents::BudgetExceeded)
+    expect(llm.requests).to be_empty
+  end
+
+  # An accepted request that timed out, or a reply that came back malformed,
+  # may still have been billed: keep the hold as spent instead of freeing it.
+  [ Llm::Timeout, Llm::InvalidResponse ].each do |error|
+    it "counts the reservation as spent after #{error.name}" do
+      llm = instance_double(Llm::Adapters::Fake)
+      allow(llm).to receive(:chat).and_raise(error, "ambiguous")
+
+      expect { review(llm, "security") }.to raise_error(error)
+
+      step = review_run.agent_steps.sole
+      expect(step.reserved_tokens).to eq(0)
+      expect(step.input_tokens).to be > Agents::ToolLoop::MAX_TOKENS
+    end
+  end
+
   it "counts the input estimate on top of max_tokens" do
     review_run.update!(token_budget: Agents::ToolLoop::MAX_TOKENS + 10)
     llm = ScriptedLlm.new(submit)

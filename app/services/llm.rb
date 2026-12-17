@@ -7,6 +7,8 @@ module Llm
   PROVIDERS = %w[fake anthropic ollama].freeze
 
   class Error < StandardError; end
+  # A success status with a body we cannot use. The call may have been billed.
+  class InvalidResponse < Error; end
   class ConfigurationError < Error; end
   class RetryableError < Error; end
   class RateLimited < RetryableError; end
@@ -23,6 +25,15 @@ module Llm
     when "ollama" then ENV["OLLAMA_URL"].present? || Rails.env.development?
     else false
     end
+  end
+
+  # Most tokens one call may generate. Local Ollama thinking models reason
+  # before answering and that text counts as output, so they get headroom
+  # (a real reviewer turn spent all 2,048 tokens thinking and never called its tool).
+  def self.output_ceiling(provider, max_tokens)
+    return max_tokens unless provider.to_s == "ollama"
+
+    max_tokens + Integer(ENV.fetch("OLLAMA_THINKING_TOKENS", "8192"), 10)
   end
 
   def self.client(provider)

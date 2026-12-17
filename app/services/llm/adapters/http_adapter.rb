@@ -17,7 +17,7 @@ module Llm
         body = parse_json(response.body)
         return body if body.is_a?(Hash)
 
-        raise Error, "Provider returned an invalid JSON response"
+        raise InvalidResponse, "Provider returned an invalid JSON response"
       rescue Faraday::TimeoutError, Faraday::ConnectionFailed
         raise Timeout, "Provider request timed out or could not connect", cause: nil
       rescue Faraday::Error
@@ -62,7 +62,7 @@ module Llm
       end
 
       def invalid_response!
-        raise Error, "Provider returned an invalid response", cause: nil
+        raise InvalidResponse, "Provider returned an invalid response", cause: nil
       end
     end
   end

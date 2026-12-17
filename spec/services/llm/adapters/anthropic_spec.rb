@@ -134,7 +134,7 @@ RSpec.describe Llm::Adapters::Anthropic do
     it "rejects #{description} in a successful response" do
       stub_request(:post, url).to_return_json(body:)
 
-      expect { chat }.to raise_error(Llm::Error, "Provider returned an invalid response") do |error|
+      expect { chat }.to raise_error(Llm::InvalidResponse, "Provider returned an invalid response") do |error|
         expect(error.cause).to be_nil
       end
     end

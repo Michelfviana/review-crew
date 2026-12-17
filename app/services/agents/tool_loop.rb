@@ -36,13 +36,16 @@ module Agents
 
     # Reserves the worst case before calling, then settles to the real usage.
     def chat(messages)
-      reserved = MAX_TOKENS + input_estimate(messages)
+      reserved = Llm.output_ceiling(review_run.llm_provider, MAX_TOKENS) + input_estimate(messages)
       unless review_run.reserve_tokens(step, reserved)
         raise BudgetExceeded, "token budget of #{review_run.token_budget} exhausted"
       end
 
       begin
         response = llm.chat(system:, messages: messages.dup, tools:, max_tokens: MAX_TOKENS)
+      rescue Llm::Timeout, Llm::InvalidResponse
+        spend(reserved) # the provider may have billed a call we cannot see
+        raise
       rescue StandardError
         release(reserved)
         raise
@@ -56,6 +59,10 @@ module Agents
     end
 
     def release(reserved) = AgentStep.update_counters(step.id, reserved_tokens: -reserved, touch: true)
+
+    def spend(reserved)
+      AgentStep.update_counters(step.id, reserved_tokens: -reserved, input_tokens: reserved, touch: true)
+    end
 
     def input_estimate(messages)
       bytes = system.bytesize + tools.sum { |tool| JSON.generate(tool.to_h).bytesize }
