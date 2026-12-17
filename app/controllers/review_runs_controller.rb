@@ -1,4 +1,6 @@
 class ReviewRunsController < ApplicationController
+  helper_method :paid_usage_policy
+
   SAMPLE_DIFF_PATH = Rails.root.join("config/sample_diffs/risky.diff")
 
   rate_limit to: 10, within: 1.minute, only: :create, with: -> { render_throttled }
@@ -19,7 +21,7 @@ class ReviewRunsController < ApplicationController
   def create
     @review_run = Current.user.review_runs.new(review_run_params)
 
-    if @review_run.save
+    if paid_usage_policy.save(@review_run)
       ReviewRunJob.perform_later(@review_run)
       # nosemgrep: ruby.rails.security.audit.xss.avoid-redirect.avoid-redirect -- record scoped to Current.user, resolves to its own path
       redirect_to @review_run
@@ -35,6 +37,8 @@ class ReviewRunsController < ApplicationController
   end
 
   private
+    def paid_usage_policy = @paid_usage_policy ||= PaidUsagePolicy.new(Current.user)
+
     def review_run_params
       params.expect(review_run: [ :title, :diff, :llm_provider ])
     end

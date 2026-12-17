@@ -60,6 +60,71 @@ RSpec.describe "Review runs", type: :request do
       expect(response).to redirect_to(review_run_path(user.review_runs.last))
     end
 
+    it "redacts the submitted diff from request parameters" do
+      post review_runs_path, params: { review_run: valid }
+
+      expect(request.filtered_parameters.dig("review_run", "diff")).to eq("[FILTERED]")
+    end
+
+    context "with configured paid providers" do
+      around do |example|
+        previous = ENV.to_h.slice("ANTHROPIC_API_KEY", "OLLAMA_URL", "PAID_LLM_DAILY_ACCOUNT_TOKENS", "PAID_LLM_DAILY_GLOBAL_TOKENS")
+        ENV.update("ANTHROPIC_API_KEY" => "spec-key", "OLLAMA_URL" => "https://models.example.com",
+                   "PAID_LLM_DAILY_ACCOUNT_TOKENS" => "400000", "PAID_LLM_DAILY_GLOBAL_TOKENS" => "600000")
+        example.run
+      ensure
+        ENV.delete("ANTHROPIC_API_KEY")
+        ENV.delete("OLLAMA_URL")
+        ENV.delete("PAID_LLM_DAILY_ACCOUNT_TOKENS")
+        ENV.delete("PAID_LLM_DAILY_GLOBAL_TOKENS")
+        ENV.update(previous)
+      end
+
+      it "hides paid options for an ordinary account" do
+        get new_review_run_path
+
+        providers = Nokogiri::HTML5(response.body).css("#review_run_llm_provider option").map { |option| option["value"] }
+        expect(providers).to eq([ "fake" ])
+      end
+
+      it "rejects direct paid submissions for an ordinary account" do
+        %w[anthropic ollama].each do |provider|
+          expect { post review_runs_path, params: { review_run: valid.merge(llm_provider: provider) } }.not_to have_enqueued_job
+          expect(response).to have_http_status(:unprocessable_content)
+        end
+        expect(user.review_runs).to be_empty
+      end
+
+      it "allows loopback Ollama for an ordinary account" do
+        ENV["OLLAMA_URL"] = "http://[::1]:11434"
+
+        post review_runs_path, params: { review_run: valid.merge(llm_provider: "ollama") }
+
+        expect(response).to redirect_to(review_run_path(user.review_runs.sole))
+      end
+
+      it "offers paid choices for an entitled account and reserves pending run budgets against both limits" do
+        user.update!(paid_llm_access: true)
+        get new_review_run_path
+
+        providers = Nokogiri::HTML5(response.body).css("#review_run_llm_provider option").map { |option| option["value"] }
+        expect(providers).to contain_exactly("fake", "anthropic", "ollama")
+        paid = { review_run: valid.merge(llm_provider: "anthropic") }
+        create(:review_run, user:, llm_provider: "anthropic", created_at: 1.day.ago)
+
+        2.times { expect { post review_runs_path, params: paid }.to have_enqueued_job(ReviewRunJob) }
+        expect { post review_runs_path, params: paid }.not_to have_enqueued_job
+        expect(response.body).to include("Your daily paid token limit")
+
+        other_user = create(:user, paid_llm_access: true)
+        sign_in(other_user)
+        expect { post review_runs_path, params: paid }.to have_enqueued_job(ReviewRunJob)
+        expect { post review_runs_path, params: paid }.not_to have_enqueued_job
+        expect(response.body).to include("global daily paid token limit")
+        expect { post review_runs_path, params: { review_run: valid } }.to have_enqueued_job(ReviewRunJob)
+      end
+    end
+
     it "ignores attributes outside the permitted list" do
       other = create(:user)
       post review_runs_path, params: { review_run: valid.merge(user_id: other.id, status: "completed", token_budget: 999_999) }

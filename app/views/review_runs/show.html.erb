@@ -1,5 +1,5 @@
 <% content_for :title, @review_run.title %>
-<%= turbo_stream_from @review_run %>
+<%= turbo_stream_from Current.user, @review_run, channel: ReviewRunChannel, data: { run_id: @review_run.id } %>
 
 <p class="text-sm"><%= link_to "← Your reviews", root_path, class: link_classes %></p>
 
