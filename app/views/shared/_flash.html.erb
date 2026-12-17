@@ -1,0 +1,6 @@
+<% if flash[:alert] %>
+  <p id="alert" role="alert" class="mb-6 rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-800 ring-1 ring-red-200"><%= flash[:alert] %></p>
+<% end %>
+<% if flash[:notice] %>
+  <p id="notice" role="status" class="mb-6 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200"><%= flash[:notice] %></p>
+<% end %>

@@ -1,0 +1,32 @@
+<% content_for :title, "New review" %>
+
+<h1 class="text-3xl font-bold tracking-tight">New review</h1>
+<p class="mt-2 text-sm text-slate-600">Paste a unified diff, for example the output of <code class="rounded bg-slate-200 px-1.5 py-0.5">git diff</code>.</p>
+
+<%= form_with model: @review_run, class: "mt-6 space-y-5 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6" do |form| %>
+  <%= render "shared/errors", record: @review_run %>
+
+  <div class="grid gap-5 sm:grid-cols-[2fr_1fr]">
+    <div>
+      <%= form.label :title, class: "block text-sm font-medium text-slate-800" %>
+      <%= form.text_field :title, required: true, maxlength: 120, class: field_classes %>
+    </div>
+    <div>
+      <%= form.label :llm_provider, "Model provider", class: "block text-sm font-medium text-slate-800" %>
+      <%= form.select :llm_provider, Llm::PROVIDERS.map { |provider| [ provider.humanize, provider ] }, {}, class: field_classes %>
+    </div>
+  </div>
+
+  <div>
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <%= form.label :diff, class: "block text-sm font-medium text-slate-800" %>
+      <%= link_to "Load sample diff", new_review_run_path(sample: 1), class: "#{link_classes} text-sm" %>
+    </div>
+    <%= form.text_area :diff, required: true, rows: 18, spellcheck: false, class: "#{field_classes} font-mono text-xs leading-5" %>
+  </div>
+
+  <div class="flex flex-wrap gap-3">
+    <%= form.submit "Start review", class: primary_button_classes %>
+    <%= link_to "Cancel", root_path, class: secondary_button_classes %>
+  </div>
+<% end %>

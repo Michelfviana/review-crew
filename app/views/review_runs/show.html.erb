@@ -1,0 +1,30 @@
+<% content_for :title, @review_run.title %>
+<%= turbo_stream_from @review_run %>
+
+<p class="text-sm"><%= link_to "← Your reviews", root_path, class: link_classes %></p>
+
+<div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+  <h1 class="min-w-0 break-words text-3xl font-bold tracking-tight"><%= @review_run.title %></h1>
+  <div role="status"><%= run_status_badge(@review_run) %></div>
+</div>
+
+<% total_tokens = @steps.sum { |step| step.input_tokens + step.output_tokens } %>
+<dl class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+  <% { "Duration" => format_seconds(@review_run.duration),
+       "Tokens" => "#{number_with_delimiter(total_tokens)} / #{number_with_delimiter(@review_run.token_budget)}",
+       "Provider" => @review_run.llm_provider.humanize,
+       "Findings" => (@review_run.completed? ? @findings.count(&:kept?) : @findings.size) }.each do |term, value| %>
+    <div class="rounded-xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200">
+      <dt class="text-xs font-medium uppercase tracking-wide text-slate-600"><%= term %></dt>
+      <dd class="mt-1 text-lg font-semibold tabular-nums"><%= value %></dd>
+    </div>
+  <% end %>
+</dl>
+
+<% if @review_run.error_message.present? %>
+  <p role="alert" class="mt-6 break-words rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-800 ring-1 ring-red-200"><%= @review_run.error_message %></p>
+<% end %>
+
+<%= render "pipeline", steps: @steps, run: @review_run %>
+<%= render "report", run: @review_run, steps: @steps, findings: @findings %>
+<%= render "diff", diff: @review_run.diff %>

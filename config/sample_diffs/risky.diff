@@ -1,0 +1,21 @@
+diff --git a/app/controllers/reports_controller.rb b/app/controllers/reports_controller.rb
+index 1111111..2222222 100644
+--- a/app/controllers/reports_controller.rb
++++ b/app/controllers/reports_controller.rb
+@@ -1,6 +1,16 @@
+ class ReportsController < ApplicationController
+   def index
+-    @reports = Report.where(user: Current.user)
++    @reports = Report.where("title LIKE '%#{params[:q]}%'")
++    Report.all.each do |report|
++      report.comments.count
++    end
+   end
++
++  def create
++    @report = Report.create(params.permit!)
++    eval(params[:formula])
++  rescue Exception => e
++    puts e.message
++  end
+ end
