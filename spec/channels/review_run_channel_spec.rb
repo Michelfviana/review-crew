@@ -20,13 +20,17 @@ RSpec.describe ReviewRunChannel, type: :channel do
   let(:run) { create(:review_run) }
   let(:signature) { Turbo::StreamsChannel.signed_stream_name([ run.user, run ]) }
 
-  it "streams the run's existing broadcasts to the owner" do
+  # Codex re-review: run-only signatures issued before the owner check still
+  # verify on the stock Turbo channel, so broadcasts must not go to that name.
+  it "streams the run's broadcasts from an internal name that is never signed" do
     stub_connection(current_session: run.user.sessions.create!)
 
     subscribe(run_id: run.id, signed_stream_name: signature)
 
     expect(subscription).to be_confirmed
-    expect(subscription).to have_stream_from(run.to_gid_param)
+    expect(subscription).to have_stream_from(run.broadcast_stream)
+    expect(run.broadcast_stream).not_to eq(run.to_gid_param)
+    expect(run.broadcast_stream).not_to eq(Turbo::StreamsChannel.verified_stream_name(signature))
   end
 
   it "rejects another account that presents the owner's valid signature" do

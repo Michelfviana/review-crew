@@ -19,7 +19,9 @@ class ReviewRun < ApplicationRecord
   enum :status, STATUSES.index_by(&:itself), default: "pending", validate: true
   enum :llm_provider, Llm::PROVIDERS.index_by(&:itself), prefix: :provider, validate: true
 
-  broadcasts_refreshes
+  # Refreshes go to a name that is never signed or sent to a browser, so only
+  # ReviewRunChannel (which checks ownership) can stream it.
+  broadcasts_refreshes_to ->(run) { run.broadcast_stream }
 
   validates :title, presence: true, length: { maximum: 120 }
   validates :diff, presence: true
@@ -47,6 +49,8 @@ class ReviewRun < ApplicationRecord
   def fail!(message)
     with_lock { transition_to!(:failed, error_message: message) unless terminal? }
   end
+
+  def broadcast_stream = "review_run:#{id}:owner_only"
 
   def tokens_used = agent_steps.sum("input_tokens + output_tokens")
 

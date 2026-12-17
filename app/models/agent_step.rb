@@ -6,7 +6,7 @@ class AgentStep < ApplicationRecord
   belongs_to :review_run
   has_many :findings, dependent: :destroy
 
-  broadcasts_refreshes_to ->(record) { record.review_run }
+  broadcasts_refreshes_to ->(record) { record.review_run.broadcast_stream }
 
   enum :role, ROLES.index_by(&:itself), validate: true
   enum :status, STATUSES.index_by(&:itself), default: "queued", validate: true

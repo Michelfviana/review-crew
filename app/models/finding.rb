@@ -4,7 +4,7 @@ class Finding < ApplicationRecord
   belongs_to :review_run
   belongs_to :agent_step
 
-  broadcasts_refreshes_to ->(record) { record.review_run }
+  broadcasts_refreshes_to ->(record) { record.review_run.broadcast_stream }
 
   enum :severity, SEVERITIES.index_by(&:itself), validate: true
 
