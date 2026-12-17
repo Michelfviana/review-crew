@@ -7,6 +7,7 @@ Review Crew turns a pasted code diff into a ranked review report. A planner sele
 *A real run on a local model (Ollama, `ornith-1.5:9b`, desktop GPU): four
 specialists in parallel, 15 findings consolidated to 10 in 4 min 14 s.
 More: [new review form](docs/screenshots/new-review.png),
+[dark mode](docs/screenshots/report-ollama-dark.png),
 [report with the deterministic fake model](docs/screenshots/report-fake.png).*
 
 ## Highlights

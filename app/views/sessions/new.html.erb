@@ -2,12 +2,12 @@
 <%= render layout: "shared/auth_card", locals: { title: "Sign in" } do %>
   <%= form_with url: session_url, class: "mt-6 space-y-5" do |form| %>
     <div>
-      <%= form.label :email_address, "Email address", class: "block text-sm font-medium text-slate-800" %>
+      <%= form.label :email_address, "Email address", class: label_classes %>
       <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", value: params[:email_address], class: field_classes %>
     </div>
 
     <div>
-      <%= form.label :password, class: "block text-sm font-medium text-slate-800" %>
+      <%= form.label :password, class: label_classes %>
       <%= form.password_field :password, required: true, autocomplete: "current-password", maxlength: 72, class: field_classes %>
     </div>
 

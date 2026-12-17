@@ -8,21 +8,29 @@
   <div role="status"><%= run_status_badge(@review_run) %></div>
 </div>
 
+<% progress = pipeline_progress(@review_run, @steps) %>
+<div class="mt-4" aria-hidden="true">
+  <div class="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+    <div class="h-full rounded-full transition-[width] duration-700 <%= @review_run.failed? ? "bg-red-500" : @review_run.completed? ? "bg-emerald-500" : "bg-indigo-500 motion-safe:animate-pulse" %>"
+         style="width: <%= progress %>%"></div>
+  </div>
+</div>
+
 <% total_tokens = @steps.sum { |step| step.input_tokens + step.output_tokens } %>
 <dl class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
   <% { "Duration" => format_seconds(@review_run.duration),
        "Tokens" => "#{number_with_delimiter(total_tokens)} / #{number_with_delimiter(@review_run.token_budget)}",
        "Provider" => @review_run.llm_provider.humanize,
        "Findings" => (@review_run.completed? ? @findings.count(&:kept?) : @findings.size) }.each do |term, value| %>
-    <div class="rounded-xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200">
-      <dt class="text-xs font-medium uppercase tracking-wide text-slate-600"><%= term %></dt>
+    <div class="px-4 py-3 <%= card_classes %>">
+      <dt class="text-xs font-medium uppercase tracking-wide <%= muted_text_classes %>"><%= term %></dt>
       <dd class="mt-1 text-lg font-semibold tabular-nums"><%= value %></dd>
     </div>
   <% end %>
 </dl>
 
 <% if @review_run.error_message.present? %>
-  <p role="alert" class="mt-6 break-words rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-800 ring-1 ring-red-200"><%= @review_run.error_message %></p>
+  <p role="alert" class="mt-6 break-words rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-800 ring-1 ring-red-200 dark:bg-red-950/60 dark:text-red-200 dark:ring-red-900"><%= @review_run.error_message %></p>
 <% end %>
 
 <%= render "pipeline", steps: @steps, run: @review_run %>

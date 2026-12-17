@@ -1,1 +1,15 @@
 @import "tailwindcss";
+
+/* Dark mode follows a class on <html>, set before first paint by the inline
+   script in the layout and toggled by the theme controller. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Show the theme button's icon and label for the current choice. */
+@custom-variant theme-system (&:where([data-theme=system] *));
+@custom-variant theme-light (&:where([data-theme=light] *));
+@custom-variant theme-dark (&:where([data-theme=dark] *));
+
+@layer base {
+  html { color-scheme: light; }
+  html.dark { color-scheme: dark; }
+}

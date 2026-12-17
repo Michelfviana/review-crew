@@ -1,41 +1,46 @@
 <section id="pipeline" aria-labelledby="pipeline-heading" class="mt-10">
-  <h2 id="pipeline-heading" class="text-xl font-semibold">Agent pipeline</h2>
+  <div class="flex flex-wrap items-baseline justify-between gap-2">
+    <h2 id="pipeline-heading" class="text-xl font-semibold">Agent pipeline</h2>
+    <% if steps.any? %>
+      <p class="text-sm <%= muted_text_classes %>"><%= steps.count(&:finished?) %> of <%= steps.size %> agents finished</p>
+    <% end %>
+  </div>
 
   <% if steps.empty? %>
-    <p class="mt-3 rounded-xl border-2 border-dashed border-slate-300 bg-white px-4 py-6 text-center text-sm text-slate-600">
+    <p class="mt-3 px-4 py-6 <%= empty_state_classes %>">
       <%= run.terminal? ? "No agents ran for this review." : "Waiting for the first agent. This page updates by itself." %>
     </p>
   <% else %>
-    <ol class="mt-4 space-y-3 border-l-2 border-slate-200 pl-5">
+    <ol class="mt-4 space-y-3 border-l-2 border-slate-200 pl-5 dark:border-slate-800">
       <% steps.each do |step| %>
-        <li id="<%= dom_id(step) %>" class="relative rounded-xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200">
-          <span aria-hidden="true" class="absolute -left-[1.7rem] top-4.5 size-3 rounded-full ring-4 ring-slate-50 <%= step.failed? ? "bg-red-600" : step.succeeded? ? "bg-emerald-600" : "bg-indigo-500" %>"></span>
+        <li id="<%= dom_id(step) %>" class="relative px-4 py-3 <%= card_classes %>">
+          <span aria-hidden="true" class="absolute -left-[1.7rem] top-4.5 size-3 rounded-full ring-4 ring-slate-50 dark:ring-slate-950 <%= step.failed? ? "bg-red-600" : step.succeeded? ? "bg-emerald-500" : step.running? ? "bg-indigo-500 motion-safe:animate-pulse" : "bg-slate-400 dark:bg-slate-600" %>"></span>
 
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="font-semibold"><%= role_name(step.role) %></h3>
             <%= step_status_badge(step) %>
           </div>
 
-          <dl class="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
+          <dl class="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm <%= muted_text_classes %>">
             <div class="flex gap-1.5">
               <dt>Iterations</dt>
-              <dd class="font-medium tabular-nums text-slate-900"><%= step.iterations %></dd>
+              <dd class="font-medium tabular-nums text-slate-900 dark:text-slate-100"><%= step.iterations %></dd>
             </div>
             <div class="flex flex-wrap gap-1.5">
               <dt>Tokens</dt>
-              <dd class="font-medium tabular-nums text-slate-900">
+              <dd class="font-medium tabular-nums text-slate-900 dark:text-slate-100">
                 <%= number_with_delimiter(step.input_tokens + step.output_tokens) %>
-                <span class="font-normal text-slate-600">(<%= number_with_delimiter(step.input_tokens) %> in, <%= number_with_delimiter(step.output_tokens) %> out)</span>
+                <span class="font-normal <%= muted_text_classes %>">(<%= number_with_delimiter(step.input_tokens) %> in, <%= number_with_delimiter(step.output_tokens) %> out)</span>
               </dd>
             </div>
             <div class="flex gap-1.5">
               <dt>Latency</dt>
-              <dd class="font-medium tabular-nums text-slate-900"><%= format_latency(step.latency_ms) %></dd>
+              <dd class="font-medium tabular-nums text-slate-900 dark:text-slate-100"><%= format_latency(step.latency_ms) %></dd>
             </div>
           </dl>
 
           <% if step.error_message.present? %>
-            <p class="mt-2 break-words rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"><%= step.error_message %></p>
+            <p class="mt-2 break-words rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/60 dark:text-red-200"><%= step.error_message %></p>
           <% end %>
         </li>
       <% end %>

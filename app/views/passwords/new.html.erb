@@ -2,7 +2,7 @@
 <%= render layout: "shared/auth_card", locals: { title: "Forgot your password?" } do %>
   <%= form_with url: passwords_path, class: "mt-6 space-y-5" do |form| %>
     <div>
-      <%= form.label :email_address, "Email address", class: "block text-sm font-medium text-slate-800" %>
+      <%= form.label :email_address, "Email address", class: label_classes %>
       <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", value: params[:email_address], class: field_classes %>
     </div>
 

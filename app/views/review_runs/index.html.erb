@@ -1,26 +1,31 @@
 <% content_for :title, "Your reviews" %>
 
-<div class="flex flex-wrap items-center justify-between gap-4">
-  <h1 class="text-3xl font-bold tracking-tight">Your reviews</h1>
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="text-3xl font-bold tracking-tight">Your reviews</h1>
+    <% if @review_runs.any? %>
+      <p class="mt-1 text-sm <%= muted_text_classes %>"><%= pluralize(@review_runs.size, "review") %>, newest first.</p>
+    <% end %>
+  </div>
   <% if @review_runs.any? %>
     <%= link_to "New review", new_review_run_path, class: primary_button_classes %>
   <% end %>
 </div>
 
 <% if @review_runs.empty? %>
-  <div class="mt-8 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-6 py-14 text-center">
-    <h2 class="text-lg font-semibold">No reviews yet</h2>
-    <p class="mx-auto mt-2 max-w-md text-sm text-slate-600">Paste a diff and a crew of agents reviews it for security, performance, Rails conventions and tests.</p>
+  <div class="mt-8 px-6 py-14 <%= empty_state_classes %>">
+    <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">No reviews yet</h2>
+    <p class="mx-auto mt-2 max-w-md">Paste a diff and a crew of agents reviews it for security, performance, Rails conventions and tests.</p>
     <%= link_to "Start your first review", new_review_run_path, class: "#{primary_button_classes} mt-6" %>
   </div>
 <% else %>
-  <ul class="mt-8 divide-y divide-slate-200 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+  <ul class="mt-6 divide-y divide-slate-200 overflow-hidden dark:divide-slate-800 <%= card_classes %>">
     <% @review_runs.each do |run| %>
       <li>
-        <%= link_to run, class: "flex flex-wrap items-center justify-between gap-3 px-5 py-4 hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-600" do %>
+        <%= link_to run, class: "group flex flex-wrap items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-600 dark:hover:bg-slate-800/60" do %>
           <span class="min-w-0">
-            <span class="block truncate font-semibold"><%= run.title %></span>
-            <span class="block text-sm text-slate-600">
+            <span class="block truncate font-semibold group-hover:text-indigo-700 dark:group-hover:text-indigo-300"><%= run.title %></span>
+            <span class="mt-0.5 block text-sm <%= muted_text_classes %>">
               <%= time_ago_in_words(run.created_at) %> ago · <%= run.llm_provider.humanize %> ·
               <%= format_seconds(run.duration) %> ·
               <%= number_with_delimiter(@token_totals.fetch(run.id, 0)) %> tokens ·

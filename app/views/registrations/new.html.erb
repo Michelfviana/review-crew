@@ -4,18 +4,18 @@
     <%= render "shared/errors", record: @user %>
 
     <div>
-      <%= form.label :email_address, "Email address", class: "block text-sm font-medium text-slate-800" %>
+      <%= form.label :email_address, "Email address", class: label_classes %>
       <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", class: field_classes %>
     </div>
 
     <div>
-      <%= form.label :password, class: "block text-sm font-medium text-slate-800" %>
+      <%= form.label :password, class: label_classes %>
       <%= form.password_field :password, required: true, autocomplete: "new-password", minlength: 8, maxlength: 72, class: field_classes, aria: { describedby: "password-hint" } %>
-      <p id="password-hint" class="mt-1 text-sm text-slate-600">At least 8 characters.</p>
+      <p id="password-hint" class="mt-1 text-sm <%= muted_text_classes %>">At least 8 characters.</p>
     </div>
 
     <div>
-      <%= form.label :password_confirmation, "Confirm password", class: "block text-sm font-medium text-slate-800" %>
+      <%= form.label :password_confirmation, "Confirm password", class: label_classes %>
       <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password", maxlength: 72, class: field_classes %>
     </div>
 

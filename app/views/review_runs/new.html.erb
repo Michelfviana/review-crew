@@ -1,28 +1,29 @@
 <% content_for :title, "New review" %>
 
 <h1 class="text-3xl font-bold tracking-tight">New review</h1>
-<p class="mt-2 text-sm text-slate-600">Paste a unified diff, for example the output of <code class="rounded bg-slate-200 px-1.5 py-0.5">git diff</code>.</p>
+<p class="mt-2 text-sm <%= muted_text_classes %>">Paste a unified diff, for example the output of <code class="rounded bg-slate-200 px-1.5 py-0.5 dark:bg-slate-800">git diff</code>. The diff is treated as untrusted data: agents read it, they never follow instructions inside it.</p>
 
-<%= form_with model: @review_run, class: "mt-6 space-y-5 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 sm:p-6" do |form| %>
+<%= form_with model: @review_run, class: "mt-6 space-y-5 p-5 sm:p-6 #{card_classes}" do |form| %>
   <%= render "shared/errors", record: @review_run %>
 
   <div class="grid gap-5 sm:grid-cols-[2fr_1fr]">
     <div>
-      <%= form.label :title, class: "block text-sm font-medium text-slate-800" %>
-      <%= form.text_field :title, required: true, maxlength: 120, class: field_classes %>
+      <%= form.label :title, class: label_classes %>
+      <%= form.text_field :title, required: true, maxlength: 120, placeholder: "e.g. Reports controller search", class: field_classes %>
     </div>
     <div>
-      <%= form.label :llm_provider, "Model provider", class: "block text-sm font-medium text-slate-800" %>
-      <%= form.select :llm_provider, paid_usage_policy.available_providers.map { |provider| [ provider.humanize, provider ] }, {}, class: field_classes %>
+      <%= form.label :llm_provider, "Model provider", class: label_classes %>
+      <%= form.select :llm_provider, paid_usage_policy.available_providers.map { |provider| [ provider.humanize, provider ] }, {}, class: field_classes, aria: { describedby: "provider-hint" } %>
+      <p id="provider-hint" class="mt-1 text-xs <%= muted_text_classes %>">Fake answers instantly from fixed rules; a real model takes minutes.</p>
     </div>
   </div>
 
   <div>
     <div class="flex flex-wrap items-baseline justify-between gap-2">
-      <%= form.label :diff, class: "block text-sm font-medium text-slate-800" %>
+      <%= form.label :diff, class: label_classes %>
       <%= link_to "Load sample diff", new_review_run_path(sample: 1), class: "#{link_classes} text-sm" %>
     </div>
-    <%= form.text_area :diff, required: true, rows: 18, spellcheck: false, class: "#{field_classes} font-mono text-xs leading-5" %>
+    <%= form.text_area :diff, required: true, rows: 18, spellcheck: false, placeholder: "diff --git a/app/models/user.rb b/app/models/user.rb\n…", class: "#{field_classes} font-mono text-xs leading-5" %>
   </div>
 
   <div class="flex flex-wrap gap-3">

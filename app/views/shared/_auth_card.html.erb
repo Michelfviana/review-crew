@@ -1,4 +1,22 @@
-<div class="mx-auto w-full max-w-md rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
-  <h1 class="text-2xl font-bold tracking-tight"><%= title %></h1>
-  <%= yield %>
+<div class="mx-auto grid max-w-4xl items-center gap-10 lg:grid-cols-2 lg:py-6">
+  <section aria-label="About Review Crew" class="hidden lg:block">
+    <p class="text-sm font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">AI code review crew</p>
+    <p class="mt-3 text-3xl font-bold tracking-tight">Paste a diff. A crew of agents reviews it.</p>
+    <ol class="mt-6 space-y-4 text-sm <%= muted_text_classes %>">
+      <% [ [ "Planner", "reads the diff and picks the specialists it needs." ],
+           [ "Specialists", "review security, performance, Rails conventions and tests in parallel." ],
+           [ "Reviewer", "removes duplicates and false positives and ranks what is left." ] ].each_with_index do |(name, text), index| %>
+        <li class="flex gap-3">
+          <span aria-hidden="true" class="grid size-6 shrink-0 place-items-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"><%= index + 1 %></span>
+          <span><strong class="font-semibold text-slate-900 dark:text-slate-100"><%= name %></strong> <%= text %></span>
+        </li>
+      <% end %>
+    </ol>
+    <p class="mt-6 text-sm <%= muted_text_classes %>">Progress streams live to the page while the agents work.</p>
+  </section>
+
+  <div class="w-full rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8 dark:bg-slate-900 dark:ring-slate-800">
+    <h1 class="text-2xl font-bold tracking-tight"><%= title %></h1>
+    <%= yield %>
+  </div>
 </div>

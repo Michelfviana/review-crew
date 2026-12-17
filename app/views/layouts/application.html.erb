@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full bg-slate-50">
+<html lang="en" class="h-full bg-slate-50 dark:bg-slate-950">
   <head>
     <title><%= content_for?(:title) ? "#{content_for(:title)} · Review Crew" : "Review Crew" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -8,6 +8,18 @@
     <meta name="mobile-web-app-capable" content="yes">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
+
+    <%# Applies the saved theme before first paint (same rule as theme_controller.js). %>
+    <%= javascript_tag nonce: true do %>
+      (() => {
+        let choice = null
+        try { choice = localStorage.getItem("theme") } catch {}
+        if (!["light", "dark"].includes(choice)) choice = "system"
+        const root = document.documentElement
+        root.dataset.theme = choice
+        root.classList.toggle("dark", choice === "dark" || (choice === "system" && matchMedia("(prefers-color-scheme: dark)").matches))
+      })()
+    <% end %>
 
     <% turbo_refreshes_with method: :morph, scroll: :preserve %>
     <%= yield :head %>
@@ -21,32 +33,40 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="min-h-full text-slate-900 antialiased">
-    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow">Skip to content</a>
+  <body class="flex min-h-full flex-col text-slate-900 antialiased dark:text-slate-100">
+    <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-20 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-slate-900 focus:shadow">Skip to content</a>
 
     <% nav_link = "cursor-pointer rounded-sm font-medium text-slate-100 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white" %>
-    <header class="bg-slate-900 text-white">
+    <header class="sticky top-0 z-10 border-b border-white/10 bg-slate-900 text-white dark:bg-slate-950/85 dark:backdrop-blur">
       <nav aria-label="Main" class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <%= link_to root_path, class: "flex items-center gap-2 rounded-sm text-lg font-bold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white" do %>
-          <span aria-hidden="true" class="grid size-8 place-items-center rounded-lg bg-indigo-500 text-sm">RC</span>
+        <%= link_to root_path, class: "flex items-center gap-2.5 rounded-sm text-lg font-bold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white" do %>
+          <span aria-hidden="true" class="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-indigo-400 to-violet-600 text-sm shadow-sm shadow-indigo-900/40">RC</span>
           Review Crew
         <% end %>
 
         <div class="flex items-center gap-4 text-sm">
           <% if authenticated? %>
-            <span class="hidden text-slate-300 sm:inline"><%= Current.user.email_address %></span>
+            <%= link_to "New review", new_review_run_path, class: "#{nav_link} hidden sm:inline" %>
+            <span class="hidden text-slate-400 md:inline"><%= Current.user.email_address %></span>
             <%= button_to "Sign out", session_path, method: :delete, class: nav_link %>
           <% else %>
             <%= link_to "Sign in", new_session_path, class: nav_link %>
             <%= link_to "Sign up", new_registration_path, class: nav_link %>
           <% end %>
+          <%= render "shared/theme_toggle" %>
         </div>
       </nav>
     </header>
 
-    <main id="main" class="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+    <main id="main" class="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
       <%= render "shared/flash" %>
       <%= yield %>
     </main>
+
+    <footer class="border-t border-slate-200 dark:border-slate-800">
+      <p class="mx-auto max-w-5xl px-4 py-5 text-xs text-slate-500 sm:px-6 dark:text-slate-500">
+        Review Crew · a planner, four parallel specialists and a reviewer, running as background jobs.
+      </p>
+    </footer>
   </body>
 </html>
