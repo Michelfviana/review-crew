@@ -1,0 +1,20 @@
+<li id="<%= dom_id(finding) %>" class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+  <div class="flex flex-wrap items-center gap-2">
+    <%= severity_badge(finding) %>
+    <h3 class="min-w-0 break-words font-semibold"><%= finding.title %></h3>
+  </div>
+
+  <p class="mt-1 break-all text-sm text-slate-600">
+    <% if finding.location %><code class="font-mono"><%= finding.location %></code> · <% end %>
+    <%= finding.category %> · found by <%= role_name(finding.agent_step.role) %>
+  </p>
+
+  <p class="mt-3 whitespace-pre-line break-words text-sm leading-6 text-slate-800"><%= finding.body %></p>
+
+  <% if finding.suggestion.present? %>
+    <div class="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-950">
+      <p class="font-semibold">Suggestion</p>
+      <p class="mt-1 whitespace-pre-wrap break-words"><%= finding.suggestion %></p>
+    </div>
+  <% end %>
+</li>
