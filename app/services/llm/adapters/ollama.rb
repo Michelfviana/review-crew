@@ -38,17 +38,20 @@ module Llm
       end
 
       def map_response(body)
-        message = body.fetch("message")
+        message = response_field(body, "message", Hash)
 
         Response.new(
-          content: message["content"].presence,
-          tool_calls: message.fetch("tool_calls", []).map do |call|
-            function = call.fetch("function")
-            ToolCall.new(id: SecureRandom.uuid, name: function.fetch("name"), arguments: function.fetch("arguments"))
+          content: response_field(message, "content", String).presence,
+          tool_calls: response_field(message, "tool_calls", Array, default: []).map do |call|
+            invalid_response! unless call.is_a?(Hash)
+
+            function = response_field(call, "function", Hash)
+            ToolCall.new(id: SecureRandom.uuid, name: response_field(function, "name", String),
+              arguments: response_field(function, "arguments", Hash))
           end,
-          input_tokens: body.fetch("prompt_eval_count", 0),
-          output_tokens: body.fetch("eval_count", 0),
-          stop_reason: body["done_reason"]
+          input_tokens: token_count(body, "prompt_eval_count"),
+          output_tokens: token_count(body, "eval_count"),
+          stop_reason: stop_reason(body["done_reason"])
         )
       end
     end

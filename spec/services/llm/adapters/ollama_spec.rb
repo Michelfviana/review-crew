@@ -86,11 +86,32 @@ RSpec.describe Llm::Adapters::Ollama do
   end
 
   { 429 => Llm::RateLimited, 503 => Llm::RetryableError, 404 => Llm::Error }.each do |status, error_class|
-    it "maps HTTP #{status} with the provider error message" do
-      stub_request(:post, url).to_return_json(status:, body: { error: "Ollama request failed" })
+    it "maps HTTP #{status} without exposing upstream details" do
+      stub_request(:post, url).to_return_json(status:, body: { error: "Private diff contents" })
 
-      expect { chat }.to raise_error(error_class, "Ollama request failed") do |error|
+      expect { chat }.to raise_error(error_class, "Provider returned HTTP #{status}") do |error|
         expect(error.class).to eq(error_class)
+      end
+    end
+  end
+
+  {
+    "missing message" => { error: "Private diff contents" },
+    "non-object message" => { message: [] },
+    "missing content" => { message: {} },
+    "non-string content" => { message: { content: {} } },
+    "non-array tool calls" => { message: { content: "", tool_calls: {} } },
+    "non-object function" => { message: { content: "", tool_calls: [ { function: [] } ] } },
+    "missing function name" => { message: { content: "", tool_calls: [ { function: { arguments: {} } } ] } },
+    "non-object arguments" => { message: { content: "", tool_calls: [ { function: { name: "search", arguments: "{}" } } ] } },
+    "negative token count" => { message: { content: "" }, eval_count: -1 },
+    "non-string stop reason" => { message: { content: "" }, done_reason: {} }
+  }.each do |description, body|
+    it "rejects #{description} in a successful response" do
+      stub_request(:post, url).to_return_json(body:)
+
+      expect { chat }.to raise_error(Llm::Error, "Provider returned an invalid response") do |error|
+        expect(error.cause).to be_nil
       end
     end
   end
@@ -109,6 +130,12 @@ RSpec.describe Llm::Adapters::Ollama do
 
   it "raises an LLM error for a malformed JSON success response" do
     stub_request(:post, url).to_return(status: 200, body: "Invalid JSON")
+
+    expect { chat }.to raise_error(Llm::Error, "Provider returned an invalid JSON response")
+  end
+
+  it "rejects invalid UTF-8 without exposing the response content" do
+    stub_request(:post, url).to_return(status: 200, body: "{\"message\":{\"content\":\"private \xFF\"}}".b)
 
     expect { chat }.to raise_error(Llm::Error, "Provider returned an invalid JSON response")
   end

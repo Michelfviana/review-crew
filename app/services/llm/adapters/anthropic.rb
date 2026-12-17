@@ -14,7 +14,7 @@ module Llm
         payload[:tools] = tools.map(&:to_h) if tools.any?
 
         body = post_json("https://api.anthropic.com", "/v1/messages", payload,
-          headers: { "x-api-key" => api_key, "anthropic-version" => "2026-10-21" }, secret: api_key)
+          headers: { "x-api-key" => api_key, "anthropic-version" => "2026-10-21" })
         map_response(body)
       end
 
@@ -46,22 +46,31 @@ module Llm
       end
 
       def map_response(body)
-        blocks = body.fetch("content")
-        usage = body.fetch("usage", {})
+        blocks = response_field(body, "content", Array)
+        usage = response_field(body, "usage", Hash, default: {})
         input_tokens = %w[input_tokens cache_creation_input_tokens cache_read_input_tokens].sum do |key|
-          usage.fetch(key, 0).to_i
+          token_count(usage, key)
+        end
+        text = []
+        calls = blocks.filter_map do |block|
+          invalid_response! unless block.is_a?(Hash)
+
+          case response_field(block, "type", String)
+          when "text"
+            text << response_field(block, "text", String)
+            nil
+          when "tool_use"
+            ToolCall.new(id: response_field(block, "id", String), name: response_field(block, "name", String),
+              arguments: response_field(block, "input", Hash))
+          end
         end
 
         Response.new(
-          content: blocks.select { |block| block["type"] == "text" }.pluck("text").join.presence,
-          tool_calls: blocks.filter_map do |block|
-            if block["type"] == "tool_use"
-              ToolCall.new(id: block.fetch("id"), name: block.fetch("name"), arguments: block.fetch("input"))
-            end
-          end,
+          content: text.join.presence,
+          tool_calls: calls,
           input_tokens:,
-          output_tokens: usage.fetch("output_tokens", 0),
-          stop_reason: body["stop_reason"]
+          output_tokens: token_count(usage, "output_tokens"),
+          stop_reason: stop_reason(body["stop_reason"])
         )
       end
     end
