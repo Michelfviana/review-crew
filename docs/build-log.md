@@ -12,3 +12,4 @@ independent check.
 | 2026-12-16 21:30 | 0 | — | **Blocked:** PostgreSQL server not installed on the host; specs cannot run yet. |
 | 2026-12-16 21:35 | 0 | Engineer + Claude (lead) | Switched dev DB to Docker (`compose.yaml`, Postgres 18) instead of a host install: reproducible for anyone cloning. Engineer added user to `docker` group (~4 min idle, not counted as build time). |
 | 2026-12-16 21:36 | 0 | Claude (lead) | Wave 0 done: 26 specs green, RuboCop clean. |
+| 2026-12-16 21:40 | 1 | Claude (lead) | Wrote 4 self-contained briefs (`docs/plans/wave-1/`), started 4 parallel Orca workers in isolated worktrees: A adapters (Codex), B agents (Claude), C live UI (Claude), D CI/README (Codex). Run `run_1d130878e8f7`. |
