@@ -48,3 +48,4 @@ independent check.
 | Time | Who | What |
 | :-- | :-- | :-- |
 | 2026-12-17 12:45 | Claude (lead) | Restarting the dev server for the engineer's own test: every page returned 500. F2's custom log filter called `String#include?` on keys that can be Symbols. The 211-spec suite missed it, and the earlier dev servers had booted before the merge (initializers do not reload). Reproduced with a spec, fixed, `bin/ci` green (213 specs); signed-in pages checked in the browser. |
+| 2026-12-17 12:55 | Engineer + Claude (lead) | Engineer asked for dark mode, a better interface and a Portuguese guide. Light/dark/system theme (applied before first paint), pipeline progress bar, severity counts and accents, product intro on sign-in pages; checked in the browser in both themes. Guide at `docs/guia-pt-br.md` with a manual test plan; its claims were checked against the code and three corrected before commit. `bin/ci` green: 217 specs. |
