@@ -2,6 +2,13 @@ require "simplecov"
 SimpleCov.start "rails" do
   enable_coverage :branch
   skip %r{^/(spec|config|db)/}
+
+  config = RSpec.configuration
+  suite_files = Dir.glob(File.expand_path("**/*_spec.rb", __dir__)).sort
+  if config.files_to_run.map { |file| File.expand_path(file) }.sort == suite_files &&
+      config.inclusion_filter.empty? && config.exclusion_filter.empty? && !config.only_failures?
+    minimum_coverage line: 85
+  end
 end
 
 # This file is copied to spec/ when you run 'rails generate rspec:install'

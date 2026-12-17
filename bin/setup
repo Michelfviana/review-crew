@@ -15,10 +15,18 @@ FileUtils.chdir APP_ROOT do
   puts "== Installing dependencies =="
   system("bundle check") || system!("bundle install")
 
-  # puts "\n== Copying sample files =="
-  # unless File.exist?("config/database.yml")
-  #   FileUtils.cp "config/database.yml.sample", "config/database.yml"
-  # end
+  if ENV["DB_HOST"].to_s.empty?
+    puts "\n== Starting PostgreSQL =="
+    if system("docker", "info", out: File::NULL, err: File::NULL) &&
+        system("docker", "compose", "version", out: File::NULL, err: File::NULL)
+      # Share the same database service across worktrees.
+      project_name = ENV.fetch("COMPOSE_PROJECT_NAME", "review-crew")
+      system!({ "COMPOSE_PROJECT_NAME" => project_name }, "docker", "compose", "up", "-d", "--wait")
+    else
+      puts "Docker Compose is unavailable. To use an existing PostgreSQL server, set DB_HOST."
+      puts "Set DB_PORT, DB_USER, and DB_PASSWORD as needed. The database role needs permission to create databases."
+    end
+  end
 
   puts "\n== Preparing database =="
   system! "bin/rails db:prepare"
