@@ -19,6 +19,8 @@ class ReviewRun < ApplicationRecord
   enum :status, STATUSES.index_by(&:itself), default: "pending", validate: true
   enum :llm_provider, Llm::PROVIDERS.index_by(&:itself), prefix: :provider, validate: true
 
+  broadcasts_refreshes
+
   validates :title, presence: true, length: { maximum: 120 }
   validates :diff, presence: true, length: { maximum: MAX_DIFF_BYTES }
   validates :token_budget, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 1_000_000 }

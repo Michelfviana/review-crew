@@ -4,6 +4,8 @@ class Finding < ApplicationRecord
   belongs_to :review_run
   belongs_to :agent_step
 
+  broadcasts_refreshes_to ->(record) { record.review_run }
+
   enum :severity, SEVERITIES.index_by(&:itself), validate: true
 
   validates :category, :title, :body, presence: true
