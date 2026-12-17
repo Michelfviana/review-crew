@@ -19,6 +19,28 @@ class AgentStep < ApplicationRecord
 
   def finished? = succeeded? || failed?
 
+  # Only one worker moves a queued step to running; duplicates get false.
+  def claim!
+    with_lock do
+      next false unless queued?
+
+      self.output = {}
+      start!
+      true
+    end
+  end
+
+  # Back to waiting after a retryable error: not terminal, so fan-in holds.
+  def requeue!(message)
+    update!(status: "queued", error_message: message, latency_ms: elapsed_ms)
+  end
+
+  # Releases the claim of a worker that died. Its call may have been billed,
+  # so whatever it had reserved is counted as spent.
+  def abandon!
+    update!(status: "queued", input_tokens: input_tokens + reserved_tokens, reserved_tokens: 0)
+  end
+
   def start!
     update!(status: "running", started_at: Time.current, finished_at: nil, error_message: nil, latency_ms: nil)
   end

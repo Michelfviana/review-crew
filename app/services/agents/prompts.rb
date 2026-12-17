@@ -15,6 +15,9 @@ module Agents
       "tests" => "missing coverage for changed behaviour, disabled or flaky tests"
     }.freeze
 
+    # Keeps the reviewer's input within the budget even with many findings.
+    MAX_REVIEW_BODY = 500
+
     module_function
 
     def planner
@@ -57,7 +60,8 @@ module Agents
 
     def findings_message(findings)
       rows = findings.map do |f|
-        f.slice(:id, :severity, :category, :file_path, :line, :title, :body).merge("agent" => f.agent_step.role)
+        f.slice(:id, :severity, :category, :file_path, :line, :title, :body)
+         .merge("body" => f.body.truncate(MAX_REVIEW_BODY), "agent" => f.agent_step.role)
       end
       "Consolidate these findings.\n#{JSON.generate("findings" => rows)}"
     end

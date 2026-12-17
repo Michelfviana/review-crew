@@ -22,7 +22,8 @@ class ReviewRun < ApplicationRecord
   broadcasts_refreshes
 
   validates :title, presence: true, length: { maximum: 120 }
-  validates :diff, presence: true, length: { maximum: MAX_DIFF_BYTES }
+  validates :diff, presence: true
+  validate :diff_within_limit, if: :diff_changed?
   validates :token_budget, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: 1_000_000 }
   validate :provider_available, on: :create
 
@@ -49,6 +50,20 @@ class ReviewRun < ApplicationRecord
 
   def tokens_used = agent_steps.sum("input_tokens + output_tokens")
 
+  # Holds +amount+ tokens of the budget for one LLM call by +step+, so parallel
+  # agents cannot spend the same remainder. The row lock serialises the check.
+  # Returns false when the reservation does not fit.
+  def reserve_tokens(step, amount)
+    transaction do
+      budget = self.class.lock.where(id:).pick(:token_budget)
+      committed = agent_steps.sum("input_tokens + output_tokens + reserved_tokens")
+      next false if committed + amount > budget
+
+      AgentStep.update_counters(step.id, reserved_tokens: amount, touch: true)
+      true
+    end
+  end
+
   def budget_exceeded? = tokens_used >= token_budget
 
   def provider_available
@@ -61,5 +76,13 @@ class ReviewRun < ApplicationRecord
     return unless started_at
 
     (finished_at || Time.current) - started_at
+  end
+
+  private
+
+  def diff_within_limit
+    return if diff.to_s.bytesize <= MAX_DIFF_BYTES
+
+    errors.add(:diff, "is too large (maximum is #{MAX_DIFF_BYTES} bytes)")
   end
 end

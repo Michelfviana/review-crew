@@ -48,8 +48,9 @@ RSpec.describe Agents::ToolLoop do
   end
 
   it "stops mid-loop when the budget runs out" do
-    review_run.update!(token_budget: 15)
-    llm = ScriptedLlm.new(tool_response("search_diff", { "pattern" => "x" }))
+    review_run.update!(token_budget: 20_000)
+    call = Llm::ToolCall.new(id: "s1", name: "search_diff", arguments: { "pattern" => "x" })
+    llm = ScriptedLlm.new(Llm::Response.new(tool_calls: [ call ], input_tokens: 19_000, output_tokens: 5))
 
     expect { review(llm) }.to raise_error(Agents::BudgetExceeded)
     expect(llm.requests.size).to eq(1)
