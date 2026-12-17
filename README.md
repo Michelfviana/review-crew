@@ -103,8 +103,8 @@ and processes review and mail jobs.
 
 ## How it was built
 
-One engineer, acting as orchestrator, built this in about one hour of wall-clock
-time on 2026-12-16 (21:24 to 22:20 local, including a 4-minute pause to add a
+One engineer, acting as orchestrator, built this in 54 minutes of wall-clock
+time on 2026-12-16 (21:24 to 22:18 local, including a 4-minute pause to add a
 Docker group), coordinating AI coding agents in isolated git worktrees through
 Orca. Every step, including the mistakes,
 is in the timestamped [build log](docs/build-log.md); `git log` is the

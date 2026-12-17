@@ -32,3 +32,13 @@ independent check.
 | 2026-12-16 22:12 | 3 | Codex (re-review) → lead | 8 findings fixed, 8 partly fixed; 1 new high, introduced by the lead's own Ollama fix: reservations still assumed 2,048 output tokens while Ollama could generate 10,240. Saved verbatim in `docs/reviews/`. Engineer chose a short solo round and to document the rest. |
 | 2026-12-16 22:14 | 3 | Ollama (real run) | Second real run, through the UI on the local model: completed in 4 min 14 s, 33,087 tokens, 15 findings consolidated to 10 (SQL injection, `eval` RCE, mass assignment, N+1, access-control regression). The reviewer produced 4,244 output tokens, which the old 2,048 cap would have cut off. Screenshot in `docs/screenshots/`. |
 | 2026-12-16 22:16 | 3 | Claude (lead) | Short fix round, a regression spec each: reservations use the provider's real output ceiling (`Llm.output_ceiling`); timeouts and malformed successes count the hold as spent; run refreshes moved to an internal stream no page signs; configurable verified mail sender. `bin/ci` green: 211 specs, 98% line coverage, 19.5 s. |
+| 2026-12-16 22:18 | 4 | Claude (lead) | Wave 4: README with the real Ollama report screenshot, highlights, how it was built, known limitations (open re-review items). `PROGRESS.md` updated. **Clock stopped. Waiting for the engineer's review before any push.** |
+
+## Totals
+
+- **Wall clock:** 21:24 → 22:18, 54 minutes (includes a 4-minute pause for Docker group setup).
+- **Agents:** 1 lead (Claude) plus 9 Orca dispatches: Claude ×3 (B, C, F1), Codex ×6 (A, D, review, F2, F3, re-review).
+- **Result:** 211 specs, 98% line coverage, `bin/ci` about 20 s; RuboCop, Brakeman, bundler-audit, importmap audit, gitleaks, OSV-Scanner, Semgrep all clean.
+- **Reviews:** 17 findings in the first cross-model review, 6 new confirmed ones in the re-review; fixed or documented as known limitations in the README.
+- **Real-model runs:** 2 on local Ollama: the first failed at the reviewer and was diagnosed; the second, after the fix, completed.
+- **Lead mistakes, recorded above:** a commit with a failing spec hidden by a pipe; a wrong completion read from a page; a wrong root cause logged first for the Ollama failure; a new high-severity budget issue introduced by the Ollama fix, caught by the re-review.

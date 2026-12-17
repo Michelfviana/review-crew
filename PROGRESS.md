@@ -6,26 +6,33 @@ Portfolio project: prove that one engineer ships a well-built Rails 8 system
 fast by orchestrating AI agents. The app: AI agents review a code diff
 (planner → parallel specialists → reviewer), live in the browser.
 
-## Status (2026-12-16 21:56)
+## Status (2026-12-16 22:18)
 
-- Waves 0–2 done: domain, LLM layer (fake, Anthropic, Ollama), agents,
-  orchestration jobs, live UI, CI. `bin/ci` green (117 specs, ~95% coverage).
-- Verified in the running dev app: fake run in 0.3 s; real run on local Ollama
-  (`ornith-1.5:9b`) produced genuine findings, including an access-control
-  regression the heuristics miss.
-- Wave 3 in progress: cross-model review by Codex found 2 high / 12 medium /
-  3 low (`docs/reviews/`). Fix workers F1 (Claude, flow), F2 (Codex, auth),
-  F3 (Codex, adapters/deploy) running in Orca run `run_1d130878e8f7`.
+- Waves 0–4 done, all on local `main` (not pushed). `bin/ci` green: 211 specs,
+  98% line coverage, about 20 s. Security gate: gitleaks, OSV-Scanner and
+  Semgrep pass.
+- Wave 3: Codex review (2 high / 12 medium / 3 low) → 3 parallel fix workers
+  (F1 Claude, F2 Codex, F3 Codex) → Codex re-review (8 fixed, 8 partly, 1 new
+  high from a lead fix) → short solo round fixed the high and 3 mediums.
+  Both reviews verbatim in `docs/reviews/`.
+- Real local-model run (Ollama `ornith-1.5:9b`) completed end to end after the
+  thinking-headroom fix: 4 min 14 s, 15 findings → 10. Screenshot in
+  `docs/screenshots/report-ollama.png`.
+- README has screenshots, highlights, "How it was built" and the known
+  limitations left open on purpose.
 
 ## Next
 
-1. Review and merge F1–F3; regenerate `db/schema.rb` if both F1 and F2 add migrations.
-2. Codex re-review of the fixes; `orchestration-gate --security`; `bin/ci`.
-3. Wave 4: README with real screenshots (`docs/screenshots/`) and final numbers
-   from `docs/build-log.md`; push to GitHub only after the engineer reviews.
+1. Engineer reviews the repo, README and build log.
+2. Only after approval: create the GitHub repo and push `main`.
+3. Optional: the open items in README "Known limitations"; Anthropic run once
+   a key is configured (`users:grant_paid[email]` is needed for paid providers).
 
 ## Notes
 
 - Dev DB: `docker compose up -d --wait` (user must be in the `docker` group).
 - Ruby gems live in the user gem home; see `AGENTS.md` for the env exports.
-- Dev servers may be running on ports 3100 (fake) and 3101 (Ollama).
+- Dev servers may be running on ports 3100 (fake) and 3101 (Ollama); demo
+  login `demo@example.com` / `demo-password-123` (dev DB only).
+- Orca worker worktrees live in `~/orca/workspaces/review-crew/`; their branches
+  are merged and can be removed.
