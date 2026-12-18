@@ -21,7 +21,7 @@ More: [new review form](docs/screenshots/new-review.png),
   call, retries that never double-count, stuck-run recovery, tool calls
   validated against their schema, the diff treated as untrusted data, paid
   providers behind an explicit grant and daily caps.
-- **Verified:** 211 specs (unit, request, channel, job, end-to-end browser),
+- **Verified:** 217 specs (unit, request, channel, job, end-to-end browser),
   98% line coverage, RuboCop, Brakeman, bundler-audit, gitleaks, OSV-Scanner
   and Semgrep; `bin/ci` runs in about 20 seconds.
 
@@ -57,11 +57,25 @@ flowchart LR
 Install the Ruby version in `.ruby-version` and Docker with Compose, then run:
 
 ```sh
+git clone https://github.com/Michelfviana/review-crew.git
+cd review-crew
 bin/setup --skip-server
 bin/dev
 ```
 
 Open http://localhost:3000. Running `bin/setup` by itself also starts the development server. To use an existing PostgreSQL server, set `DB_HOST` and supply `DB_PORT`, `DB_USER`, and `DB_PASSWORD` as needed. The database role must be able to create the development and test databases.
+
+### Try it
+
+1. Sign up with any email and password. Nothing is sent, and the account stays in your local database.
+2. Choose **New review**, then **Load sample diff**, and give it a title.
+3. Keep the **Fake** provider and submit. The agents advance live on the page until the ranked report appears. No API key is needed.
+
+The fake provider returns scripted findings, so it shows the flow, not the review quality. For a real review, start [Ollama](https://ollama.com) with a model that supports tool calling, then restart the app with that model and choose **Ollama** in the form:
+
+```sh
+OLLAMA_MODEL=your-model bin/dev
+```
 
 ## Testing
 
@@ -112,7 +126,9 @@ time on 2026-12-16 (21:24 to 22:18 local, including a 4-minute pause to add a
 Docker group), coordinating AI coding agents in isolated git worktrees through
 Orca. Every step, including the mistakes,
 is in the timestamped [build log](docs/build-log.md); `git log` is the
-independent check.
+independent check. Dark mode, the interface polish, the Portuguese guide and one
+bug fix came after those 54 minutes and are logged separately under "After the
+clock".
 
 | Wave | What | Who |
 | --- | --- | --- |
