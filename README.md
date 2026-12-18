@@ -1,14 +1,62 @@
 # Review Crew
 
-Review Crew turns a pasted code diff into a ranked review report. A planner selects the relevant specialists, who review the diff in parallel for security, performance, Rails conventions, and test coverage. A reviewer consolidates their findings, and the browser shows progress as the review runs.
+**A crew of AI agents that reviews your code.** Paste a diff and a planner, up to four specialists and a reviewer work through it as background jobs, live on the page, and deliver one ranked report. Built with Ruby on Rails 8.
 
-![Report of a real review run on a local Ollama model](docs/screenshots/report-ollama.png)
+![Final report with findings ranked by severity](docs/screenshots/report.png)
 
-*A real run on a local model (Ollama, `ornith-1.5:9b`, desktop GPU): four
-specialists in parallel, 15 findings consolidated to 10 in 4 min 14 s.
-More: [new review form](docs/screenshots/new-review.png),
-[dark mode](docs/screenshots/report-ollama-dark.png),
-[report with the deterministic fake model](docs/screenshots/report-fake.png).*
+[The idea](#the-idea) · [What it does](#what-it-does) · [Screenshots](#screenshots) · [Run it](#quick-start) · [How it was built](#how-it-was-built) · [Guia em português](docs/guia-pt-br.md)
+
+## The idea
+
+A code review asks one person to look for security holes, slow queries, broken conventions and missing tests all at once. Review Crew splits that work the way a team would: each agent has a single concern, and a final reviewer merges the results, so you read one prioritized list and not four overlapping ones.
+
+### Why I built it
+
+This is a portfolio project with two goals:
+
+1. **Show Ruby on Rails applied to a real problem:** background jobs, concurrency, live updates, authentication, security and automated tests.
+2. **Show that I can build good software fast by orchestrating AI agents.** I set the direction, made the decisions and coordinated Claude and Codex working in parallel. The first complete version took **54 minutes**, and the [build log](docs/build-log.md) records every step with its time, mistakes included.
+
+So agents appear twice: they are **what the product does** and **how it was built**.
+
+<details>
+<summary><b>Resumo em português</b></summary>
+
+O Review Crew é uma equipe de agentes de IA que revisa código. Você cola um diff; um planner escolhe os especialistas (segurança, performance, convenções Rails e testes), eles analisam em paralelo e um reviewer junta tudo em um relatório único, ordenado por gravidade.
+
+Fiz este projeto para o meu portfólio, para demonstrar Ruby on Rails em um problema real e mostrar que consigo construir software bem feito e rápido orquestrando agentes de IA. A primeira versão completa levou 54 minutos, e cada passo está registrado no [build log](docs/build-log.md), inclusive os erros. O passo a passo de uso está no [guia em português](docs/guia-pt-br.md).
+
+</details>
+
+## What it does
+
+1. **You paste a diff**, such as the output of `git diff`, and choose a model: a scripted fake, a local Ollama model or Anthropic.
+2. **The planner** reads it and picks the specialists it needs.
+3. **The specialists** review it in parallel: security, performance, Rails conventions and tests. Each one can search the diff with tools before reporting.
+4. **The reviewer** removes duplicates and false positives, ranks what is left and writes a summary.
+5. **The page updates by itself** with each agent's status, tokens and time.
+
+It reviews pasted diffs only: it does not connect to GitHub or change your code.
+
+## Screenshots
+
+The run below is real, on a local model (Ollama, `ornith-1.5:9b`, desktop GPU). It took 8 min 13 s and reduced 19 findings to 9. An [earlier run](docs/screenshots/report-ollama-dark.png) of the same diff took 4 min 14 s; time and findings vary between runs.
+
+**1. Submit a diff**
+
+![New review form with a sample diff](docs/screenshots/new-review.png)
+
+**2. Watch the agents work in parallel**
+
+![Three of five agents finished while two are still running](docs/screenshots/live-progress.png)
+
+**3. See what each agent spent**
+
+![Completed run with duration, tokens and findings](docs/screenshots/run-summary.png)
+
+**4. Sign-in page** (the interface also has a light theme)
+
+![Sign-in page with a summary of the agent flow](docs/screenshots/sign-in.png)
 
 ## Highlights
 
@@ -24,9 +72,6 @@ More: [new review form](docs/screenshots/new-review.png),
 - **Verified:** 217 specs (unit, request, channel, job, end-to-end browser),
   98% line coverage, RuboCop, Brakeman, bundler-audit, gitleaks, OSV-Scanner
   and Semgrep; `bin/ci` runs in about 20 seconds.
-
-Guia em português (como rodar, o que foi feito e roteiro de teste manual):
-[docs/guia-pt-br.md](docs/guia-pt-br.md).
 
 ## Architecture
 

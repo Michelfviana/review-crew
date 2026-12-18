@@ -21,11 +21,17 @@ fast by orchestrating AI agents. The app: AI agents review a code diff
 - README has screenshots, highlights, "How it was built" and the known
   limitations left open on purpose.
 
+## After the clock (2026-12-17 and 18)
+
+- Fixed the log filter that returned 500 on every page; dark mode, interface
+  polish and the Portuguese guide. `bin/ci` green: 217 specs.
+- README leads with the idea, the motivation and dark screenshots of a new
+  real Ollama run (8 min 13 s, 19 findings to 9).
+- Engineer approved a public GitHub repository and chose not to host the app.
+
 ## Next
 
-1. Engineer reviews the repo, README and build log.
-2. Only after approval: create the GitHub repo and push `main`.
-3. Optional: the open items in README "Known limitations"; Anthropic run once
+1. Optional: the open items in README "Known limitations"; Anthropic run once
    a key is configured (`users:grant_paid[email]` is needed for paid providers).
 
 ## Notes
